@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리집 가계부</title>
+<meta name="theme-color" content="#00b25a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<style>
+:root{--g:#00b25a;--g2:#e6f7ee;--in:#2f6fed;--out:#e5484d;--tr:#868e96;--kp:#7950f2;--kp2:#f3f0ff;--sv:#0ca678;--sv2:#e6fcf5;--rn:#e64980;--rn2:#fff0f6;--bg:#f4f5f7;--card:#fff;--line:#eceef1;--tx:#1f2328;--sub:#8b919a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.5}
+input,select,textarea{font:inherit;font-size:16px}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:10;background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px}
+html{background:var(--g)}
+.month{display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;font-weight:700}
+.month button{font-size:26px;line-height:1;padding:0 10px;color:#fff}
+.scope{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.scope button{padding:5px 13px;border-radius:14px;background:rgba(255,255,255,.18);font-size:13px;color:#fff}
+.scope button.on{background:#fff;color:var(--g);font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
+.sum span{display:block;font-size:12px;white-space:nowrap;opacity:.85;margin-bottom:2px}
+.sum b{display:block;font-size:16px;letter-spacing:-.3px;white-space:nowrap}
+.sum div{min-width:0}
+.sum.tworow b{font-size:13px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 auto;padding:8px 9px}
+.tblwrap{overflow-x:auto}
+.kline{text-align:center;font-size:12px;opacity:.9;margin-top:6px}
+main{padding:12px}
+.card{background:var(--card);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.pad{padding:14px}
+.dayhead{display:flex;justify-content:space-between;padding:10px 14px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line)}
+.dayhead b{color:var(--tx)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.ico{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.mid{flex:1;min-width:0}
+.mid .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid .s{font-size:12px;color:var(--sub);margin-top:2px}
+.amt{font-weight:700;white-space:nowrap}
+.in{color:var(--in)}.out{color:var(--out)}.tr{color:var(--tr)}.kp{color:var(--kp)}.sv{color:var(--sv)}.rn{color:var(--rn)}
+header .in,header .out,header .kp,header .sv,header .rn{color:#fff}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:#f1f3f5;color:#495057;margin-left:4px;vertical-align:1px}
+.badge.kpb{background:var(--kp2);color:var(--kp)}
+.badge.svb{background:var(--sv2);color:var(--sv)}
+.badge.rnb{background:var(--rn2);color:var(--rn)}
+.empty{text-align:center;color:var(--sub);padding:46px 0;line-height:1.6}
+.note{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
+.lbl{font-size:12px;color:var(--sub);margin-bottom:8px}
+.s2{font-size:12px;color:var(--sub);margin-top:6px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;padding:9px 0 8px;font-size:11px;color:var(--sub)}
+nav button i{display:block;font-style:normal;font-size:18px;margin-bottom:1px}
+nav button.on{color:var(--g);font-weight:700}
+.fab{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--g);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:21}
+.cal{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal .w{text-align:center;font-size:12px;color:var(--sub);padding:8px 0}
+.cal .d{min-height:62px;border-top:1px solid var(--line);padding:4px 2px;text-align:center;overflow:hidden}
+.cal .d .n{font-size:13px;margin-bottom:2px;display:inline-block;padding:0 6px}
+.cal .d small{display:block;font-size:10px;line-height:1.35;white-space:nowrap}
+.cal .d.sel{background:var(--g2)}
+.cal .d.today .n{color:#fff;background:var(--g);border-radius:10px}
+.sun{color:var(--out)}.sat{color:var(--in)}
+.seg{display:flex;background:#e9ecef;border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 2px;border-radius:8px;font-size:14px;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--tx);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.row{padding:12px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{height:8px;background:#f1f3f5;border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:4px}
+.bar i.over{background:var(--out)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.subs{font-size:13px;color:var(--sub);margin-top:8px}
+.subs div{display:flex;justify-content:space-between;padding:3px 0 3px 10px}
+.subs .h{font-weight:700;color:var(--tx);padding-left:0;margin-top:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{color:var(--sub);font-weight:400;padding:8px 6px;text-align:right}
+.tbl td{padding:9px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:14px}
+.tbl td:last-child,.tbl th:last-child{padding-right:14px}
+.tbl tr.b td{font-weight:700;background:#fafbfc}
+.big{font-size:24px;font-weight:800;margin-top:4px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between}
+.f{margin-bottom:12px}
+.f>label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+.f input,.f select,.f textarea{width:100%;border:1px solid #dee2e6;border-radius:10px;padding:11px 12px;background:#fff;color:var(--tx)}
+.f .money{font-size:22px;font-weight:700;text-align:right}
+.link{color:var(--g);font-size:12px;font-weight:700;margin-left:6px}
+.two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+.btn{width:100%;padding:14px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:16px}
+.btn.gray{background:#f1f3f5;color:var(--tx)}
+.btn.red{background:#fff0f0;color:var(--out)}
+.btn.kpbtn{background:var(--kp2);color:var(--kp)}
+.btn.svbtn{background:var(--sv2);color:var(--sv)}
+.btn.rnbtn{background:var(--rn2);color:var(--rn)}
+.btn.sm{padding:11px;font-size:14px}
+.btns{display:flex;gap:8px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:7px 12px;border-radius:16px;background:#f1f3f5;font-size:14px}
+.chips button.on{background:var(--g);color:#fff}
+.chips button.add{background:#fff;border:1px dashed #ced4da;color:var(--sub)}
+.more{font-size:20px;color:var(--sub);padding:0 6px}
+.menu button,.lrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 14px;border-bottom:1px solid var(--line);text-align:left}
+.menu button:last-child,.lrow:last-child{border-bottom:0}
+.lrow .sub{color:var(--sub);font-size:13px}
+.back{color:var(--g);font-weight:700;padding:4px 0 12px}
+#act{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:45;display:flex;align-items:flex-end}
+#actSheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+#actSheet .acttitle{text-align:center;font-size:13px;color:var(--sub);padding:10px 0}
+#actSheet button{display:block;width:100%;padding:15px;font-size:16px;border-top:1px solid var(--line)}
+#actSheet button.danger{color:var(--out)}
+.toast{position:fixed;left:50%;bottom:160px;transform:translateX(-50%);background:rgba(33,37,41,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:70;max-width:90%;text-align:center}
+.loading{position:fixed;top:0;left:0;right:0;height:3px;z-index:40;background:linear-gradient(90deg,transparent,#ffe066,transparent);background-size:50% 100%;animation:ld 1s linear infinite}
+@keyframes ld{from{background-position:-50% 0}to{background-position:150% 0}}
+#login{position:fixed;inset:0;background:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:60;padding:30px;text-align:center}
+#login input{margin-top:24px;width:220px;text-align:center;padding:12px;border-radius:12px;border:0;font-size:24px;letter-spacing:8px}
+#login .go{margin-top:14px;width:220px;padding:13px;border-radius:12px;background:#fff;color:var(--g);font-weight:700}
+.who{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.who button{padding:12px 22px;border-radius:14px;background:#fff;color:var(--g);font-weight:700;font-size:16px}
+</style>
+</head>
+<body>
+<div id="login">
+  <div style="font-size:24px;font-weight:800">우리집 가계부</div>
+  <div id="step1">
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN"><br>
+    <button class="go" onclick="doLogin()">시작하기</button>
+  </div>
+  <div id="step2" class="hidden">
+    <div style="margin-top:24px">이 기기를 쓰는 사람은 누구인가요?</div>
+    <div id="whoChips" class="who"></div>
+  </div>
+  <div id="loginMsg" style="margin-top:14px;font-size:14px"></div>
+</div>
+<div id="loading" class="loading hidden"></div>
+
+<header>
+  <div class="month"><button onclick="moveMonth(-1)">‹</button><span id="ymLabel"></span><button onclick="moveMonth(1)">›</button></div>
+  <div class="scope" id="scopeBar"></div>
+  <div class="sum">
+    <div><span>수입</span><b id="sumIn">0</b></div>
+    <div><span>지출</span><b id="sumOut">0</b></div>
+    <div><span>남은 돈</span><b id="sumLeft">0</b></div>
+  </div>
+  <div class="kline hidden" id="kLine"></div>
+</header>
+
+<main id="view"></main>
+
+<button class="fab" onclick="openForm()">＋</button>
+<nav>
+  <button data-tab="list" class="on"><i>☰</i>내역</button>
+  <button data-tab="cal"><i>▦</i>달력</button>
+  <button data-tab="stat"><i>◔</i>통계</button>
+  <button data-tab="budget"><i>◎</i>예산</button>
+  <button data-tab="keep"><i>▣</i>키핑·적금</button>
+  <button data-tab="set"><i>⚙</i>설정</button>
+</nav>
+
+<div id="modal" class="mask hidden" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+<div id="act" class="hidden" onclick="if(event.target===this)closeActs()"><div id="actSheet"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = {
+  pin:'', me:'', scope:'전체', ym:'', tab:'list', filter:'전체',
+  tx:[], bal:{}, carry:{}, cats:[], pays:[], members:[], budgets:[], keeps:[],
+  selDay:'', statType:'지출', open:{}, editBudget:false,
+  page:'', catType:'지출', keepKind:'키핑', keepDetail:'', keepHist:[], _keys:[], _kl:[]
+};
+let F = null;   // 내역 입력 폼
+let K = null;   // 키핑 폼
+const KEEP_ACTIONS = ['적립','꺼내기'];
+const FUND_TYPES = ['키핑','적금','로나적금'];   // 목적별로 모으는 통의 종류 (상단 요약에 이 순서대로 표시)
+const KC = { '키핑':{c:'kp', v:'var(--kp)', btn:'kpbtn'}, '적금':{c:'sv', v:'var(--sv)', btn:'svbtn'}, '로나적금':{c:'rn', v:'var(--rn)', btn:'rnbtn'} };
+const kc = kind => KC[kind] || KC['키핑'];
+const inWordOf = kind => kind==='키핑' ? '적립' : '납입';
+// 남은 돈 안에 포함되는 통(예비비): 넣고 꺼내도 남은 돈은 그대로, 거기서 쓰면 남은 돈에서 차감
+// 그 밖의 통(적금·로나적금): 넣으면 남은 돈에서 빠지고, 거기서 쓴 돈은 남은 돈과 무관
+const IN_LEFT = ['키핑'];
+const inLeft = kind => IN_LEFT.indexOf(kind) >= 0;
+const isFund = t => FUND_TYPES.indexOf(t) >= 0;
+const KINDS = ['카드','계좌','현금','기타'];
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const won = n => (Number(n)||0).toLocaleString('ko-KR');
+const num = s => Number(String(s==null?'':s).replace(/[^\d]/g,''))||0;
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const WEEK = ['일','월','화','수','목','금','토'];
+const COLORS = ['#ff8a65','#4db6ac','#9575cd','#f06292','#64b5f6','#81c784','#ffb74d','#a1887f','#90a4ae','#e57373','#4dd0e1','#ba68c8'];
+function color(name){ let h=0; for(const c of String(name)) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),2000); }
+function errMsg(e){ return String((e&&e.message)||e).replace(/^Error:\s*/,''); }
+// 상단 요약: 금액이 칸보다 길면 6칸 한 줄 → 3칸 두 줄로
+function fitSum(){
+  const box = document.querySelector('.sum'); if(!box || !box.classList || typeof box.querySelectorAll!=='function') return;
+  box.classList.remove('tworow');
+  const over = Array.prototype.some.call(box.querySelectorAll('b') || [], b => b.scrollWidth > b.clientWidth + 1);
+  box.classList.toggle('tworow', over);
+}
+window.addEventListener('resize', () => fitSum());
+function short(n){ const a=Math.abs(n); return (n<0?'-':'') + (a>=100000 ? (Math.round(a/1000)/10)+'만' : won(a)); }
+
+/* ================= 서버 호출 ================= */
+let busy = 0;
+function api(fn, ...args){
+  busy++; $('loading').classList.remove('hidden');
+  const done = () => { busy=Math.max(0,busy-1); if(!busy) $('loading').classList.add('hidden'); };
+  const url = (window.GAGYEBU_API_URL || '').trim();
+  return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // 사전 요청(CORS preflight) 없이 보내기
+      body: JSON.stringify({ fn, pin: S.pin, args })
+    })
+    .then(r => { if(!r.ok) throw new Error('서버 응답 오류 (' + r.status + ')'); return r.json(); })
+    .then(j => { done(); if(!j.ok) throw new Error(j.error); return j.data; })
+    .catch(e => {
+      done();
+      let m = errMsg(e);
+      if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) m = '인터넷 연결을 확인해 주세요.';
+      if(m.includes('PIN_ERROR') && fn!=='login') logout('PIN이 바뀌었거나 올바르지 않아요.');
+      throw new Error(m);
+    });
+}
+async function doOp(fn, op, reload){
+  try{
+    Object.assign(S, await api(fn, op));
+    if(reload) await loadMonth(); else render();
+    toast('반영했어요'); return true;
+  }catch(e){ toast(errMsg(e)); return false; }
+}
+
+/* ================= 로그인 ================= */
+async function doLogin(){
+  if(!/^https:\/\/script\.google\.com\//.test(window.GAGYEBU_API_URL||'')){ $('loginMsg').textContent='config.js에 Apps Script 웹앱 주소를 넣어 주세요.'; return; }
+  const pin=$('pinInput').value.trim();
+  if(!pin){ $('loginMsg').textContent='PIN을 입력해 주세요.'; return; }
+  S.pin = pin;
+  try{
+    await api('login');
+    store.set('hb_pin', pin); $('pinInput').value=''; $('loginMsg').textContent='';
+    await afterLogin();
+  }catch(e){
+    $('loginMsg').textContent = errMsg(e).includes('PIN_ERROR') ? 'PIN이 올바르지 않아요.' : errMsg(e);
+  }
+}
+async function afterLogin(){
+  Object.assign(S, await api('getInit'));
+  if(!S.me || S.members.indexOf(S.me)<0){ showWho(); return; }
+  enterApp();
+}
+function showWho(){
+  $('login').classList.remove('hidden'); $('step1').classList.add('hidden'); $('step2').classList.remove('hidden');
+  $('whoChips').innerHTML = S.members.map((m,i)=>`<button onclick="pickMe(${i})">${esc(m)}</button>`).join('');
+}
+function pickMe(i){
+  S.me = S.members[i]; store.set('hb_me', S.me);
+  if(!S.scope || (S.scope!=='전체' && S.members.indexOf(S.scope)<0)) S.scope = S.me;
+  store.set('hb_scope', S.scope);
+  enterApp();
+}
+function enterApp(){
+  $('login').classList.add('hidden'); $('step1').classList.remove('hidden'); $('step2').classList.add('hidden');
+  if(S.scope!=='전체' && S.members.indexOf(S.scope)<0) S.scope='전체';
+  render();
+  loadMonth().catch(e=>toast(errMsg(e)));
+}
+function logout(msg){
+  store.del('hb_pin'); S.pin='';
+  $('step1').classList.remove('hidden'); $('step2').classList.add('hidden');
+  $('loginMsg').textContent = msg || '';
+  $('login').classList.remove('hidden');
+}
+
+/* ================= 데이터 ================= */
+async function loadMonth(){
+  const ym = S.ym;
+  const r = await api('getMonth', ym);
+  if(ym !== S.ym) return;
+  S.tx = r.tx || []; S.bal = r.bal || {}; S.carry = r.carry || {}; render();
+}
+async function loadKeepHist(){
+  const name = S.keepDetail; if(!name) return;
+  const list = await api('getKeepHistory', name);
+  if(S.keepDetail===name){ S.keepHist=list; render(); }
+}
+async function refreshAll(){
+  Object.assign(S, await api('getInit'));
+  if(S.members.indexOf(S.me)<0){ showWho(); return; }
+  if(S.scope!=='전체' && S.members.indexOf(S.scope)<0) S.scope='전체';
+  await loadMonth();
+  if(S.keepDetail) await loadKeepHist();
+}
+function moveMonth(k){
+  let [y,m] = S.ym.split('-').map(Number); m += k;
+  if(m<1){ m=12; y--; } if(m>12){ m=1; y++; }
+  S.ym = `${y}-${pad(m)}`; S.selDay=''; S.tx=[]; render();
+  loadMonth().catch(e=>toast(errMsg(e)));
+}
+function setScope(v){ S.scope=v; store.set('hb_scope',v); S.keepDetail=''; S.editBudget=false; render(); }
+
+const inScope = t => S.scope==='전체' || t.owner===S.scope;
+const scoped = () => S.tx.filter(inScope);
+function calc(list){
+  // f[종류] = {in: 적립·납입, out: 꺼냄, exp: 거기서 쓴 지출, net: in-out}
+  const r = {inc:0, exp:0, fexp:0, fnet:0, f:{}};
+  FUND_TYPES.forEach(k => r.f[k] = {in:0, out:0, exp:0, net:0});
+  list.forEach(t => {
+    if(t.type==='수입') r.inc += t.amount;
+    else if(t.type==='지출'){
+      if(!t.keep) r.exp += t.amount;
+      else { r.fexp += t.amount; (r.f[kindOf(t.keep)] || r.f['키핑']).exp += t.amount; }
+    }
+    else if(isFund(t.type)){ const x = r.f[t.type]; if(t.main==='꺼내기') x.out += t.amount; else x.in += t.amount; }
+  });
+  r.kexp = 0; r.sexp = 0;   // kexp: 예비비(키핑)에서 쓴 돈, sexp: 적금류에서 쓴 돈
+  FUND_TYPES.forEach(k => {
+    const x = r.f[k]; x.net = x.in - x.out; r.fnet += x.net;
+    if(inLeft(k)) r.kexp += x.exp; else r.sexp += x.exp;
+  });
+  r.left = r.inc - r.exp - r.kexp - FUND_TYPES.filter(k=>!inLeft(k)).reduce((a,k)=>a + r.f[k].net, 0);
+  return r;
+}
+// 전월 이월 (지난달까지 남은 돈, 서버에서 자동 계산)
+const carryOf = owner => {
+  owner = owner || S.scope;
+  return owner==='전체' ? Object.values(S.carry).reduce((a,b)=>a+b,0) : (S.carry[owner]||0);
+};
+const signWon = n => `${n<0?'-':'+'}${won(Math.abs(n))}`;
+const mainsOf = type => S.cats.filter(g=>g.type===type).map(g=>g.main);
+const kindOf = name => ((S.keeps.find(k=>k.name===name)||{}).kind) || '키핑';
+const fundsFor = (owner, include, kind) => S.keeps.filter(k => k.owner===owner && (!kind || k.kind===kind) && (k.status!=='종료' || k.name===include));
+const balOf = name => (S.bal[name] || {prev:0, bal:0, mIn:0, mOut:0});
+// 구성원(또는 전체)의 키핑 합계: 전월 이월 + 이번 달 적립 − 사용 = 잔액
+const keepTotals = (owner, kind) => {
+  owner = owner || S.scope;
+  const r = {prev:0, mIn:0, mOut:0, bal:0};
+  Object.keys(S.bal).forEach(n => {
+    if(kind && kindOf(n)!==kind) return;
+    if(owner!=='전체'){ const k=S.keeps.find(x=>x.name===n); if(!k || k.owner!==owner) return; }
+    const b = S.bal[n]; r.prev+=b.prev||0; r.mIn+=b.mIn; r.mOut+=b.mOut; r.bal+=b.bal;
+  });
+  return r;
+};
+
+/* ================= 화면 ================= */
+function render(){
+  const [y,m] = S.ym.split('-'); $('ymLabel').textContent = `${y}년 ${+m}월`;
+  $('scopeBar').innerHTML = ['전체'].concat(S.members).map(v =>
+    `<button class="${v===S.scope?'on':''}" data-v="${esc(v)}" onclick="setScope(this.dataset.v)">${esc(v)}${v===S.me?' (나)':''}</button>`).join('');
+  const c = calc(scoped()), co = carryOf();
+  const fmt = won;
+  $('sumIn').textContent = fmt(c.inc + co); $('sumOut').textContent = fmt(c.exp);
+  $('sumLeft').textContent = fmt(c.left + co);
+  const notes = [];
+  if(co) notes.push(`수입에 전월 이월 ${signWon(co)}원 포함`);
+  if(c.kexp) notes.push(`키핑에서 쓴 돈 ${won(c.kexp)}원 남은 돈에서 차감`);
+  if(c.sexp) notes.push(`적금에서 쓴 돈 ${won(c.sexp)}원 별도`);
+  const kb = FUND_TYPES.filter(inLeft).reduce((a,k)=>a+keepTotals(null,k).bal,0);
+  if(kb) notes.push(`남은 돈 중 키핑 ${won(kb)}원`);
+  fitSum();
+  $('kLine').textContent = notes.join(' · ');
+  $('kLine').classList.toggle('hidden', !notes.length);
+  const views = {list:viewList, cal:viewCal, stat:viewStat, budget:viewBudget, keep:viewKeep, set:viewSet};
+  $('view').innerHTML = views[S.tab]();
+  document.querySelector('.fab').classList.toggle('hidden', ['budget','keep','set'].indexOf(S.tab)>=0);
+}
+
+function itemHtml(t){
+  let cls, sign, bg, ico, title; const sub=[];
+  if(isFund(t.type)){
+    const out = t.main==='꺼내기', st = kc(t.type);
+    cls=st.c; sign=out?'-':'+'; bg=st.v; ico=t.type==='로나적금' ? '로나' : t.type;
+    title = t.title || `${t.keep} ${t.main}`;
+    sub.push(esc(t.keep), esc(t.main)); if(t.pay) sub.push(esc(t.pay));
+  }else if(t.type==='이체'){
+    cls='tr'; sign=''; bg='#adb5bd'; ico=(t.main||'이체').slice(0,2);
+    title = t.title || t.sub || t.main || '이체';
+    sub.push(`${esc(t.pay)} → ${esc(t.payTo)}`);
+  }else{
+    cls = t.type==='수입'?'in':'out'; sign = t.type==='수입'?'+':'-';
+    bg = color(t.main); ico = (t.main||'미분류').slice(0,2);
+    title = t.title || t.sub || t.main || '미분류';
+    if(t.sub) sub.push(esc(t.sub)); if(t.pay) sub.push(esc(t.pay));
+  }
+  const fk = t.keep ? kindOf(t.keep) : '';
+  const badges = (t.type==='지출' && t.keep ? `<span class="badge ${kc(fk).c}b">${fk} ${esc(t.keep)}</span>` : '')
+    + (S.scope==='전체' && t.owner ? `<span class="badge">${esc(t.owner)}</span>` : '');
+  return `<div class="item" data-id="${esc(t.id)}" onclick="openForm(this.dataset.id)">
+    <div class="ico" style="background:${bg}">${esc(ico)}</div>
+    <div class="mid"><div class="t">${esc(title)}</div><div class="s">${sub.join(' · ')}${badges}</div></div>
+    <div class="amt ${cls}">${sign}${won(t.amount)}</div></div>`;
+}
+function dayLabel(d, full){
+  const dt = new Date(d+'T00:00:00'); if(isNaN(dt)) return d;
+  return full ? `${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()} (${WEEK[dt.getDay()]})` : `${dt.getDate()}일 ${WEEK[dt.getDay()]}요일`;
+}
+function groupsHtml(list, full){
+  const g = {}; list.forEach(t => (g[t.date]=g[t.date]||[]).push(t));
+  const days = Object.keys(g).sort().reverse();
+  if(!days.length) return '<div class="empty">내역이 없어요.<br>＋ 버튼으로 추가해 보세요.</div>';
+  return days.map(d => {
+    const items = g[d].slice().reverse(), c = calc(items);
+    return `<div class="card"><div class="dayhead"><b>${dayLabel(d, full)}</b><span>${c.inc?`<span class="in">+${won(c.inc)}</span> `:''}${c.exp?`<span class="out">-${won(c.exp)}</span>`:''}</span></div>${items.map(itemHtml).join('')}</div>`;
+  }).join('');
+}
+
+/* ---- 내역 ---- */
+function viewList(){
+  const f = S.filter, base = scoped();
+  const list = f==='전체' ? base : base.filter(t=>t.type===f);
+  return `<div class="seg wrap">${['전체','지출','수입','이체'].concat(FUND_TYPES).map(x=>`<button class="${x===f?'on':''}" onclick="S.filter='${x}';render()">${x}</button>`).join('')}</div>`
+    + carryCard(f==='전체' || f==='수입', f==='전체' ? FUND_TYPES : (isFund(f) ? [f] : [])) + groupsHtml(list);
+}
+function carryCard(showIncome, kinds){
+  const m = +S.ym.split('-')[1], pm = m===1 ? 12 : m-1;
+  let rows = '';
+  if(showIncome && carryOf()){
+    const owners = S.scope==='전체' ? Object.keys(S.carry).filter(o=>S.carry[o]) : [S.scope];
+    rows += owners.map(o=>{ const n=S.carry[o]; return `<div class="item" onclick="toast('지난달까지의 수입 − 지출 − 키핑으로 자동 계산돼요')">
+      <div class="ico" style="background:#20c997">이월</div>
+      <div class="mid"><div class="t">전월 이월 수입</div><div class="s">${n<0?'지난달 부족분 차감':'자동 계산'}${S.scope==='전체'?`<span class="badge">${esc(o)}</span>`:''}</div></div>
+      <div class="amt ${n<0?'out':'in'}">${signWon(n)}</div></div>`; }).join('');
+  }
+  kinds.forEach(kind => {
+    const funds = Object.keys(S.bal).filter(n => S.bal[n].prev && kindOf(n)===kind && (S.scope==='전체' || (S.keeps.find(k=>k.name===n)||{}).owner===S.scope));
+    const st = kc(kind);
+    rows += funds.map(n=>{ const p=S.bal[n].prev, k=S.keeps.find(x=>x.name===n)||{}; return `<div class="item" onclick="toast('지난달 말 ${kind} 잔액이 그대로 넘어왔어요')">
+      <div class="ico" style="background:${st.v}">이월</div>
+      <div class="mid"><div class="t">${kind} 이월 · ${esc(n)}</div><div class="s">지난달 말 잔액${S.scope==='전체'&&k.owner?`<span class="badge">${esc(k.owner)}</span>`:''}</div></div>
+      <div class="amt ${st.c}">${signWon(p)}</div></div>`; }).join('');
+  });
+  return rows ? `<div class="card"><div class="dayhead"><b>전월 이월</b><span>${pm}월에서 넘어온 돈</span></div>${rows}</div>` : '';
+}
+
+/* ---- 달력 ---- */
+function viewCal(){
+  const [y,m] = S.ym.split('-').map(Number);
+  const first = new Date(y,m-1,1).getDay(), days = new Date(y,m,0).getDate(), td = today();
+  const by = {};
+  scoped().forEach(t => { (by[t.date]=by[t.date]||[]).push(t); });
+  let h = WEEK.map((w,k)=>`<div class="w ${k===0?'sun':k===6?'sat':''}">${w}</div>`).join('');
+  for(let k=0;k<first;k++) h += '<div class="d"></div>';
+  for(let d=1; d<=days; d++){
+    const ds=`${S.ym}-${pad(d)}`, wd=(first+d-1)%7, c = by[ds] ? calc(by[ds]) : null;
+    h += `<div class="d ${ds===S.selDay?'sel':''} ${ds===td?'today':''}" onclick="S.selDay='${ds}';render()">
+      <div class="n ${wd===0?'sun':wd===6?'sat':''}">${d}</div>
+      ${c&&c.inc?`<small class="in">+${short(c.inc)}</small>`:''}${c&&c.exp?`<small class="out">-${short(c.exp)}</small>`:''}${c && FUND_TYPES.some(k=>c.f[k].net||c.f[k].exp) ? `<small>${FUND_TYPES.filter(k=>c.f[k].net||c.f[k].exp).map(k=>`<span class="${kc(k).c}">●</span>`).join('')}</small>` : ''}</div>`;
+  }
+  const below = S.selDay ? groupsHtml(scoped().filter(t=>t.date===S.selDay)) : '<div class="empty" style="padding:20px">날짜를 누르면 그날 내역이 보여요.<br>' + FUND_TYPES.map(k=>`<span class="${kc(k).c}">●</span> ${k}`).join(' · ') + ' 내역이 있는 날</div>';
+  return `<div class="card"><div class="cal">${h}</div></div>` + below;
+}
+
+/* ---- 통계 ---- */
+function viewStat(){
+  let h = '';
+  if(S.scope==='전체' && S.members.length){
+    const trow = (name, c, co, who, b) => `<tr class="${b?'b':''}"><td>${esc(name)}</td><td class="in">${won(c.inc+co)}</td><td class="out">${won(c.exp)}</td>${FUND_TYPES.map(k=>`<td class="${kc(k).c}">${won(keepTotals(who,k).bal)}</td>`).join('')}<td>${won(c.left+co)}</td></tr>`;
+    const tot = calc(S.tx), tco = carryOf('전체');
+    h += `<div class="card"><div class="row"><b>구성원별 요약</b></div>
+      <div class="tblwrap"><table class="tbl" style="font-size:11px"><tr><th></th><th>수입</th><th>지출</th>${FUND_TYPES.map(k=>`<th>${k}</th>`).join('')}<th>남은 돈</th></tr>
+      ${S.members.map(m=>trow(m, calc(S.tx.filter(t=>t.owner===m)), carryOf(m), m)).join('')}${trow('합계', tot, tco, '전체', true)}</table></div>
+      <div class="note" style="padding:0 14px 12px">${tco?`수입에는 전월 이월(${signWon(tco)}원)이 포함돼요. `:''}키핑·적금은 잔액이에요. ${tot.fexp?`키핑·적금에서 쓴 돈 ${won(tot.fexp)}원은 지출 칸에 넣지 않았어요.`:''}</div></div>`;
+  }
+  const type = S.statType;
+  h += `<div class="seg">${['지출','수입'].map(x=>`<button class="${x===type?'on':''}" onclick="S.statType='${x}';render()">${x}</button>`).join('')}</div>`;
+  const list = scoped().filter(t=>t.type===type);
+  if(!list.length) return h + `<div class="empty">이번 달 ${type} 내역이 없어요.</div>`;
+
+  const total = list.reduce((a,t)=>a+t.amount,0);
+  const ktotal = list.filter(t=>t.keep).reduce((a,t)=>a+t.amount,0);
+  const g = {};
+  list.forEach(t => {
+    const k = t.main||'미분류';
+    const x = g[k] = g[k] || {sum:0, keep:0, subs:{}, owners:{}};
+    x.sum += t.amount; if(t.keep) x.keep += t.amount;
+    const s = t.sub||'기타'; x.subs[s] = (x.subs[s]||0) + t.amount;
+    const o = t.owner||'-'; x.owners[o] = (x.owners[o]||0) + t.amount;
+  });
+  const rows = Object.entries(g).sort((a,b)=>b[1].sum-a[1].sum);
+  S._keys = rows.map(r=>r[0]);
+  const lines = obj => Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<div><span>${esc(s)}</span><span>${won(n)}</span></div>`).join('');
+
+  h += `<div class="card"><div class="row"><div class="top"><b>총 ${type}</b><b class="${type==='지출'?'out':'in'}">${won(total)}원</b></div>
+    ${ktotal?`<div class="s2">키핑·적금에서 쓴 돈 ${won(ktotal)}원 포함</div>`:''}
+    ${type==='수입' && carryOf()?`<div class="s2">전월 이월 ${signWon(carryOf())}원은 별도 (아래 분류에 포함 안 됨)</div>`:''}</div>`;
+  h += rows.map(([k,v],idx) => {
+    const p = Math.round(v.sum/total*100);
+    const detail = S.open[k] ? `<div class="subs"><div class="h">소분류</div>${lines(v.subs)}
+      ${S.scope==='전체'?`<div class="h">구성원별</div>${lines(v.owners)}`:''}
+      ${v.keep?`<div class="h">키핑·적금에서 쓴 돈</div><div><span>키핑·적금 사용</span><span class="kp">${won(v.keep)}</span></div>`:''}</div>` : '';
+    return `<div class="row" onclick="toggleOpen(${idx})"><div class="top"><span><i class="dot" style="background:${color(k)}"></i>${esc(k)} <small style="color:var(--sub)">${p}%</small></span><b>${won(v.sum)}</b></div>
+      <div class="bar"><i style="width:${p}%;background:${color(k)}"></i></div>${detail}</div>`;
+  }).join('') + '</div>';
+  return h;
+}
+function toggleOpen(i){ const k=S._keys[i]; S.open[k]=!S.open[k]; render(); }
+
+/* ---- 예산 ---- */
+const budgetOf = (owner, main) => S.budgets.filter(b => (owner==='전체' || b.owner===owner) && (main==null || b.main===main)).reduce((a,b)=>a+b.amount,0);
+function viewBudget(){
+  const mains = mainsOf('지출'), owner = S.scope;
+  if(S.editBudget && owner!=='전체'){
+    return `<div class="lbl" style="margin:0 2px 10px">${esc(owner)}의 월 예산</div><div class="card pad">${mains.map((k,i)=>`<div class="f"><label>${esc(k)}</label><input class="bin" data-i="${i}" inputmode="numeric" value="${budgetOf(owner,k)?won(budgetOf(owner,k)):''}" oninput="fmtMoney(this)" placeholder="0"></div>`).join('')}
+      <div class="btns"><button class="btn gray" onclick="S.editBudget=false;render()">취소</button><button class="btn" onclick="saveBudgets()">저장</button></div></div>`;
+  }
+  const spentBy = list => { const o={}; list.filter(t=>t.type==='지출' && !t.keep).forEach(t=>o[t.main]=(o[t.main]||0)+t.amount); return o; };
+  const spent = spentBy(scoped());
+  const totalB = mains.reduce((a,k)=>a+budgetOf(owner,k),0);
+  const totalS = Object.values(spent).reduce((a,b)=>a+b,0);
+  const bar = (s,b) => `<div class="bar"><i class="${b&&s>b?'over':''}" style="width:${b?Math.min(100,Math.round(s/b*100)):0}%"></i></div>`;
+  const remain = (b,s) => b ? (b>=s ? `${won(b-s)} 남음` : `${won(s-b)} 초과`) : '예산 미설정';
+
+  let h = `<div class="card"><div class="row"><div class="top"><b>${owner==='전체'?'이번 달 전체 예산':esc(owner)+'의 이번 달 예산'}</b>
+      ${owner==='전체'?'':`<button style="color:var(--g);font-weight:700" onclick="S.editBudget=true;render()">편집</button>`}</div>
+      <div class="top" style="margin-top:10px"><span>${won(totalS)} / ${won(totalB)}</span><b class="${totalB&&totalS>totalB?'out':''}">${remain(totalB,totalS)}</b></div>${bar(totalS,totalB)}
+      ${owner==='전체'?'<div class="note">예산 편집은 위에서 각자 이름을 눌러서 하세요.</div>':''}</div>`;
+  if(owner==='전체'){
+    h += S.members.map(m => {
+      const b = mains.reduce((a,k)=>a+budgetOf(m,k),0);
+      const s = Object.values(spentBy(S.tx.filter(t=>t.owner===m))).reduce((a,x)=>a+x,0);
+      return `<div class="row"><div class="top"><span>${esc(m)}</span><span>${won(s)} <small style="color:var(--sub)">/ ${b?won(b):'-'}</small></span></div>${bar(s,b)}</div>`;
+    }).join('');
+  }
+  h += '</div>';
+  const rows = mains.filter(k => budgetOf(owner,k) || spent[k]).map(k => {
+    const b = budgetOf(owner,k), s = spent[k]||0;
+    return `<div class="row"><div class="top"><span><i class="dot" style="background:${color(k)}"></i>${esc(k)}</span><span>${won(s)} <small style="color:var(--sub)">/ ${b?won(b):'-'}</small></span></div>${bar(s,b)}</div>`;
+  }).join('');
+  h += rows ? `<div class="card">${rows}</div>` : `<div class="empty">${owner==='전체'?'아직 예산이 없어요.':'편집을 눌러 분류별 예산을 정해 보세요.'}</div>`;
+  return h + '<div class="note" style="text-align:center">키핑·적금에서 쓴 지출은 예산에서 빠져요.</div>';
+}
+function fmtMoney(el){ const n=num(el.value); el.value = n ? won(n) : ''; }
+async function saveBudgets(){
+  const mains = mainsOf('지출'), obj = {}, owner = S.scope;
+  document.querySelectorAll('.bin').forEach(el => { const v=num(el.value); if(v) obj[mains[+el.dataset.i]] = v; });
+  try{
+    await api('saveBudgets', owner, obj);
+    S.budgets = S.budgets.filter(b=>b.owner!==owner).concat(Object.keys(obj).map(k=>({owner, main:k, amount:obj[k]})));
+    S.editBudget=false; render(); toast('예산을 저장했어요');
+  }catch(e){ toast(errMsg(e)); }
+}
+
+/* ---- 키핑·적금 ---- */
+function viewKeep(){
+  if(S.keepDetail) return viewKeepDetail();
+  const kind = S.keepKind, st = kc(kind);
+  const all = S.keeps.filter(k => S.scope==='전체' || k.owner===S.scope);
+  S._kl = all;
+  const tt = keepTotals(null, kind);
+  const m = +S.ym.split('-')[1];
+  const flow = b => `<div class="s2">전월 이월 ${won(b.prev||0)} · ${m}월 ${inWordOf(kind)} <span class="${st.c}">+${won(b.mIn)}</span> · 사용/꺼냄 <span class="out">-${won(b.mOut)}</span></div>`;
+  const card = (k,i) => {
+    const b = balOf(k.name), p = k.target ? Math.min(100, Math.round(Math.max(0,b.bal)/k.target*100)) : 0;
+    return `<div class="card" onclick="openKeep(${i})"><div class="row">
+      <div class="top"><span><b>${esc(k.name)}</b>${S.scope==='전체'?`<span class="badge">${esc(k.owner)}</span>`:''}</span><b class="${st.c}">${won(b.bal)}원</b></div>
+      ${k.target?`<div class="bar"><i style="width:${p}%;background:${st.v}"></i></div><div class="s2">목표 ${won(k.target)}원 · ${p}%</div>`:''}
+      ${(b.prev||b.mIn||b.mOut)?flow(b):''}
+      ${k.memo?`<div class="s2">${esc(k.memo)}</div>`:''}</div></div>`;
+  };
+  const idx = all.map((k,i)=>[k,i]).filter(([k])=>k.kind===kind);
+  const active = idx.filter(([k])=>k.status!=='종료'), closed = idx.filter(([k])=>k.status==='종료');
+  const allBal = FUND_TYPES.reduce((a,k)=>a+keepTotals(null,k).bal,0);
+  let h = `<div class="seg">${FUND_TYPES.map(x=>`<button class="${x===kind?'on':''}" onclick="S.keepKind='${x}';render()">${x}</button>`).join('')}</div>`;
+  h += `<div class="card pad"><div class="lbl" style="margin:0">${S.scope==='전체'?'전체':esc(S.scope)} ${kind} 잔액 (${m}월 말 기준)</div><div class="big ${st.c}">${won(tt.bal)}원</div>
+    ${flow(tt)}<div class="s2">${FUND_TYPES.join(' + ')} 합계 ${won(allBal)}원</div></div>`;
+  h += active.length ? active.map(([k,i])=>card(k,i)).join('')
+    : `<div class="empty" style="padding:24px 0">${kind!=='키핑' ? `아직 ${kind}이 없어요.<br>통장을 만들어 쌓인 금액을 확인해 보세요.` : '아직 키핑이 없어요.<br>목적별로 돈을 떼어 둘 통을 만들어 보세요.'}</div>`;
+  h += `<button class="btn ${st.btn}" onclick="openKeepForm('', '${kind}')">＋ 새 ${kind} 만들기</button>`;
+  if(closed.length) h += `<div class="lbl" style="margin:18px 2px 8px">종료된 ${kind}</div>` + closed.map(([k,i])=>card(k,i)).join('');
+  return h;
+}
+async function openKeep(i){
+  S.keepDetail = S._kl[i].name; S.keepHist = []; render(); window.scrollTo(0,0);
+  try{ await loadKeepHist(); }catch(e){ toast(errMsg(e)); }
+}
+function viewKeepDetail(){
+  const k = S.keeps.find(x=>x.name===S.keepDetail);
+  if(!k){ S.keepDetail=''; return viewKeep(); }
+  const st = kc(k.kind), b = balOf(k.name), inWord = inWordOf(k.kind);
+  let tin=0, tout=0, tsp=0;
+  S.keepHist.forEach(t => { if(isFund(t.type)){ if(t.main==='꺼내기') tout+=t.amount; else tin+=t.amount; } else if(t.type==='지출') tsp+=t.amount; });
+  const p = k.target ? Math.min(100, Math.round(Math.max(0,b.bal)/k.target*100)) : 0;
+  return `<button class="back" onclick="S.keepDetail='';render()">‹ ${k.kind} 목록</button>
+    <div class="card pad">
+      <div class="top"><b style="font-size:17px">${esc(k.name)}</b><span><span class="badge ${st.c}b">${k.kind}</span><span class="badge">${esc(k.owner)}</span>${k.status==='종료'?'<span class="badge">종료</span>':''}</span></div>
+      <div class="big ${st.c}">${won(b.bal)}원</div>
+      <div class="s2">${+S.ym.split('-')[1]}월 말 기준 · 전월 이월 ${won(b.prev||0)} · 이번 달 <span class="${st.c}">+${won(b.mIn)}</span> / <span class="out">-${won(b.mOut)}</span></div>
+      ${k.target?`<div class="bar"><i style="width:${p}%;background:${st.v}"></i></div><div class="s2">목표 ${won(k.target)}원 · ${p}%</div>`:''}
+      ${k.memo?`<div class="s2">${esc(k.memo)}</div>`:''}
+      <div class="subs"><div><span>총 ${inWord}</span><span class="${st.c}">+${won(tin)}</span></div><div><span>여기서 쓴 돈</span><span class="out">-${won(tsp)}</span></div><div><span>꺼낸 돈</span><span>-${won(tout)}</span></div></div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn sm ${st.btn}" onclick="keepAction('적립')">${inWord}</button>
+        <button class="btn sm red" onclick="keepAction('지출')">지출</button>
+        <button class="btn sm gray" onclick="keepAction('꺼내기')">꺼내기</button>
+      </div>
+      <button class="btn sm gray" style="margin-top:8px" data-n="${esc(k.name)}" onclick="openKeepForm(this.dataset.n)">${k.kind} 수정</button>
+    </div>
+    <div class="lbl" style="margin:4px 2px 8px">전체 내역</div>${S.keepHist.length ? groupsHtml(S.keepHist, true) : '<div class="empty" style="padding:24px 0">아직 내역이 없어요.</div>'}`;
+}
+function keepAction(kind){
+  const k = S.keeps.find(x=>x.name===S.keepDetail); if(!k) return;
+  if(kind==='지출') openForm(null, {type:'지출', keep:k.name, owner:k.owner});
+  else openForm(null, {type:k.kind, main:kind, keep:k.name, owner:k.owner});
+}
+
+/* ---- 설정 ---- */
+function viewSet(){
+  if(S.page==='cat') return viewCatMgr();
+  if(S.page==='pay') return viewPayMgr();
+  if(S.page==='mem') return viewMemMgr();
+  return `<div class="card pad"><div class="lbl">나는</div>
+      <div class="chips">${S.members.map((m,i)=>`<button class="${m===S.me?'on':''}" onclick="changeMe(${i})">${esc(m)}</button>`).join('')}</div>
+      <div class="note">이 기기에서 새로 입력하는 내역의 기본 소유자이자 작성자예요.</div></div>
+    <div class="card menu">
+      <button onclick="goPage('cat')"><span>분류 관리</span><span class="kp">›</span></button>
+      <button onclick="goPage('pay')"><span>결제수단 관리</span><span class="kp">›</span></button>
+      <button onclick="goPage('mem')"><span>구성원 관리</span><span class="kp">›</span></button>
+    </div>
+    <div class="card pad note" style="margin-top:0">구글 시트에서 직접 입력·수정한 내용도 앱으로 돌아오면 자동으로 반영돼요.</div>
+    <div class="btns"><button class="btn gray" onclick="refreshAll().then(()=>toast('새로고침했어요')).catch(e=>toast(errMsg(e)))">새로고침</button><button class="btn red" onclick="logout()">로그아웃</button></div>`;
+}
+function goPage(p){ S.page=p; render(); window.scrollTo(0,0); }
+function changeMe(i){ S.me=S.members[i]; store.set('hb_me',S.me); render(); toast(`${S.me}(으)로 바꿨어요`); }
+const backBtn = () => `<button class="back" onclick="goPage('')">‹ 설정</button>`;
+
+function viewCatMgr(){
+  const groups = S.cats.filter(g=>g.type===S.catType);
+  return backBtn() +
+    `<div class="seg">${['지출','수입','이체'].map(x=>`<button class="${x===S.catType?'on':''}" onclick="S.catType='${x}';render()">${x}</button>`).join('')}</div>` +
+    groups.map(g => `<div class="card pad"><div class="top"><b>${esc(g.main)}</b><button class="more" data-m="${esc(g.main)}" onclick="catMenu(this.dataset.m)">⋯</button></div>
+      <div class="chips" style="margin-top:10px">${g.subs.map(s=>`<button data-m="${esc(g.main)}" data-s="${esc(s)}" onclick="catMenu(this.dataset.m,this.dataset.s)">${esc(s)}</button>`).join('')}<button class="add" data-m="${esc(g.main)}" onclick="addSub(this.dataset.m)">＋ 소분류</button></div></div>`).join('') +
+    `<button class="btn" onclick="addMain()">＋ 대분류 추가</button>
+     <div class="note">대분류는 ⋯, 소분류는 눌러서 이름 바꾸기·순서 이동·삭제를 할 수 있어요. 이름을 바꾸면 지난 내역과 예산의 분류명도 함께 바뀌고, 삭제해도 지난 내역은 그대로 남아요.</div>`;
+}
+function catMenu(main, sub){
+  const base = {type:S.catType, main, sub:sub||''}, name = sub||main;
+  openActions(sub ? `${main} › ${sub}` : main, [
+    {label:'이름 바꾸기', fn:()=>{ const n=prompt('새 이름', name); if(n && n.trim() && n.trim()!==name) doOp('catOp', Object.assign({action:'rename', name:n.trim()}, base), true); }},
+    {label: sub?'앞으로 이동':'위로 이동', fn:()=>doOp('catOp', Object.assign({action:'move', dir:-1}, base))},
+    {label: sub?'뒤로 이동':'아래로 이동', fn:()=>doOp('catOp', Object.assign({action:'move', dir:1}, base))},
+    {label:'삭제', danger:true, fn:()=>{ if(confirm(`'${name}' ${sub?'소분류':'대분류(소분류 포함)'}를 삭제할까요?\n지난 내역은 그대로 남아요.`)) doOp('catOp', Object.assign({action:'delete'}, base)); }}
+  ]);
+}
+function addMain(){
+  const m = prompt(`${S.catType} 대분류 이름`); if(!m || !m.trim()) return;
+  const s = prompt('첫 소분류 이름 (없으면 비워 두세요)') || '';
+  doOp('catOp', {action:'add', type:S.catType, main:m.trim(), sub:s.trim()});
+}
+function addSub(main){
+  const s = prompt(`'${main}'에 추가할 소분류`);
+  if(s && s.trim()) doOp('catOp', {action:'add', type:S.catType, main, sub:s.trim()});
+}
+
+function viewPayMgr(){
+  return backBtn() + `<div class="card pad"><div class="two"><input id="pName" placeholder="예: 신한카드" style="border:1px solid #dee2e6;border-radius:10px;padding:11px 12px"><select id="pKind" style="flex:0 0 90px;border:1px solid #dee2e6;border-radius:10px;padding:11px 8px;background:#fff">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select></div>
+      <button class="btn sm" style="margin-top:8px" onclick="addPay()">결제수단 추가</button></div>
+    <div class="card">${S.pays.map((p,i)=>`<button class="lrow" onclick="payMenu(${i})"><span>${esc(p.name)}</span><span class="sub">${esc(p.kind)} ⋯</span></button>`).join('')}</div>
+    <div class="note">이름을 바꾸면 지난 내역의 결제수단명도 함께 바뀌어요.</div>`;
+}
+function addPay(){
+  const name=$('pName').value.trim(); if(!name) return toast('이름을 입력해 주세요');
+  doOp('payOp', {action:'add', name, kind:$('pKind').value});
+}
+function payMenu(i){
+  const p = S.pays[i];
+  openActions(p.name, [
+    {label:'이름 바꾸기', fn:async()=>{ const n=prompt('새 이름', p.name); if(!n || !n.trim() || n.trim()===p.name) return;
+      if(await doOp('payOp', {action:'rename', name:p.name, newName:n.trim()}, true) && store.get('hb_lastpay')===p.name) store.set('hb_lastpay', n.trim()); }},
+    {label:'유형 바꾸기', fn:()=>openActions('유형 선택', KINDS.map(k=>({label:k+(k===p.kind?' ✓':''), fn:()=>doOp('payOp', {action:'kind', name:p.name, kind:k})})))},
+    {label:'위로 이동', fn:()=>doOp('payOp', {action:'move', name:p.name, dir:-1})},
+    {label:'아래로 이동', fn:()=>doOp('payOp', {action:'move', name:p.name, dir:1})},
+    {label:'삭제', danger:true, fn:()=>{ if(confirm(`'${p.name}'을(를) 삭제할까요?\n지난 내역은 그대로 남아요.`)) doOp('payOp', {action:'delete', name:p.name}); }}
+  ]);
+}
+
+function viewMemMgr(){
+  return backBtn() + `<div class="card pad"><div class="two"><input id="mName" placeholder="이름 (예: 아내)" style="border:1px solid #dee2e6;border-radius:10px;padding:11px 12px"><button class="btn sm" style="flex:0 0 80px" onclick="addMem()">추가</button></div></div>
+    <div class="card">${S.members.map((m,i)=>`<button class="lrow" onclick="memMenu(${i})"><span>${esc(m)}${m===S.me?' <span class="badge">나</span>':''}</span><span class="sub">⋯</span></button>`).join('')}</div>
+    <div class="note">이름을 바꾸면 지난 내역·예산·키핑에 적힌 이름도 함께 바뀌어요.</div>`;
+}
+function addMem(){ const n=$('mName').value.trim(); if(!n) return toast('이름을 입력해 주세요'); doOp('memberOp', {action:'add', name:n}); }
+function memMenu(i){
+  const m = S.members[i];
+  openActions(m, [
+    {label:'이름 바꾸기', fn:async()=>{ const n=prompt('새 이름', m); if(!n || !n.trim() || n.trim()===m) return; const nn=n.trim();
+      if(await doOp('memberOp', {action:'rename', name:m, newName:nn}, true)){
+        if(S.me===m){ S.me=nn; store.set('hb_me',nn); }
+        if(S.scope===m){ S.scope=nn; store.set('hb_scope',nn); }
+        render();
+      } }},
+    {label:'위로 이동', fn:()=>doOp('memberOp', {action:'move', name:m, dir:-1})},
+    {label:'아래로 이동', fn:()=>doOp('memberOp', {action:'move', name:m, dir:1})},
+    {label:'삭제', danger:true, fn:async()=>{ if(!confirm(`'${m}'을(를) 구성원에서 삭제할까요?\n지난 내역은 그대로 남아요.`)) return;
+      if(await doOp('memberOp', {action:'delete', name:m})){
+        if(S.scope===m){ S.scope='전체'; store.set('hb_scope','전체'); }
+        if(S.me===m){ S.me=''; store.del('hb_me'); showWho(); } else render();
+      } }}
+  ]);
+}
+
+/* ---- 액션 시트 ---- */
+let ACTS = [];
+function openActions(title, acts){
+  ACTS = acts;
+  $('actSheet').innerHTML = `<div class="acttitle">${esc(title)}</div>` + acts.map((a,i)=>`<button class="${a.danger?'danger':''}" onclick="runAct(${i})">${esc(a.label)}</button>`).join('') + '<button onclick="closeActs()">취소</button>';
+  $('act').classList.remove('hidden');
+}
+function closeActs(){ $('act').classList.add('hidden'); }
+function runAct(i){ const a=ACTS[i]; closeActs(); setTimeout(()=>a.fn(), 60); }
+
+/* ================= 모달 공통 ================= */
+function showModal(){ $('modal').classList.remove('hidden'); document.body.style.overflow='hidden'; }
+function closeModal(){ $('modal').classList.add('hidden'); document.body.style.overflow=''; F=null; K=null; }
+
+/* ================= 내역 입력 폼 ================= */
+function openForm(id, preset){
+  const t = id ? (S.tx.find(x=>x.id===id) || S.keepHist.find(x=>x.id===id)) : null;
+  const defDate = (S.tab==='cal' && S.selDay) ? S.selDay : (today().slice(0,7)===S.ym ? today() : S.ym+'-01');
+  const defOwner = S.scope!=='전체' ? S.scope : (S.me || S.members[0] || '');
+  K = null;
+  F = t ? Object.assign({}, t) : Object.assign({
+    id:'', type:'지출', date:defDate, amount:0, main:'', sub:'', pay:store.get('hb_lastpay'),
+    payTo:'', keep:'', owner:defOwner, title:'', memo:'', author:''
+  }, preset || {});
+  if(F.pay && !S.pays.some(p=>p.name===F.pay) && !t) F.pay='';
+  drawForm(); showModal();
+  if(!t) setTimeout(()=>{ const a=$('fAmt'); if(a) a.focus(); }, 250);
+}
+function readForm(){
+  if(!F) return;
+  F.date=$('fDate').value; F.amount=num($('fAmt').value); F.title=$('fTitle').value; F.memo=$('fMemo').value;
+  if($('fPay')) F.pay=$('fPay').value;
+  if($('fPayTo')) F.payTo=$('fPayTo').value;
+  if($('fKeep')) F.keep=$('fKeep').value;
+}
+function setF(k, v){
+  readForm();
+  if(k==='sub' && F.sub===v) v='';
+  F[k] = v;
+  if(k==='type'){
+    F.main = isFund(v) ? '적립' : ''; F.sub='';
+    if(v!=='지출' && !isFund(v)) F.keep='';
+    if(isFund(v) && F.keep && kindOf(F.keep)!==v) F.keep='';
+  }
+  if(k==='main' && !isFund(F.type)) F.sub='';
+  if(k==='owner' && F.keep && !fundsFor(F.owner, F.keep).some(x=>x.name===F.keep)) F.keep='';
+  drawForm();
+}
+function drawForm(){
+  const T=F.type, fund=isFund(T), isTr=T==='이체', st=kc(T);
+  const chip = (k,v,on,label) => `<button class="${on?'on':''}" data-k="${k}" data-v="${esc(v)}" onclick="setF(this.dataset.k,this.dataset.v)">${esc(label||v)}</button>`;
+  const payOpts = (sel, ph) => `<option value="">${ph||'선택'}</option>` + S.pays.map(p=>`<option value="${esc(p.name)}" ${p.name===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+  const balHint = F.keep ? `<div class="note" style="margin-top:6px">현재 잔액 <b class="${kc(kindOf(F.keep)).c}">${won(balOf(F.keep).bal)}원</b></div>` : '';
+  const opt = k => `<option value="${esc(k.name)}" ${k.name===F.keep?'selected':''}>${esc(k.name)}</option>`;
+
+  let mid = '';
+  if(fund){
+    const funds = fundsFor(F.owner, F.keep, T);
+    const inWord = inWordOf(T);
+    mid += `<div class="f"><label>동작</label><div class="seg" style="margin:0">${KEEP_ACTIONS.map(a=>chip('main', a, a===F.main, a==='적립' ? `${inWord} (넣기)` : '꺼내기 (되돌리기)')).join('')}</div></div>`;
+    mid += funds.length
+      ? `<div class="f"><label>${T} 항목 <button class="link" onclick="newKeepFromForm()">＋ 새 ${T}</button></label><select id="fKeep" onchange="setF('keep',this.value)"><option value="">선택</option>${funds.map(opt).join('')}</select>${balHint}</div>`
+      : `<div class="f"><label>${T} 항목</label><div class="note" style="margin:0 0 8px">${esc(F.owner)}의 ${T}이 아직 없어요.</div><button class="btn gray sm" onclick="newKeepFromForm()">＋ 새 ${T} 만들기</button></div>`;
+    mid += `<div class="f"><label>${F.main==='꺼내기'?'어느 계좌로 (선택)':'어느 계좌에서 (선택)'}</label><select id="fPay">${payOpts(F.pay,'선택 안 함')}</select></div>`;
+  }else if(isTr){
+    mid += `<div class="two f"><div><label style="display:block;font-size:12px;color:var(--sub);margin-bottom:5px">출금</label><select id="fPay">${payOpts(F.pay)}</select></div><div><label style="display:block;font-size:12px;color:var(--sub);margin-bottom:5px">입금</label><select id="fPayTo">${payOpts(F.payTo)}</select></div></div>`;
+  }else{
+    mid += `<div class="f"><label>${T==='수입'?'입금 계좌':'결제수단'}</label><select id="fPay">${payOpts(F.pay)}</select></div>`;
+    if(T==='지출'){
+      const groups = FUND_TYPES.map(kind => { const fs = fundsFor(F.owner, F.keep, kind); return fs.length ? `<optgroup label="${kind}">${fs.map(opt).join('')}</optgroup>` : ''; }).join('');
+      mid += `<div class="f"><label>키핑·적금에서 사용 (선택)</label><select id="fKeep" onchange="setF('keep',this.value)"><option value="">사용 안 함 (일반 지출)</option>${groups}</select>${balHint}</div>`;
+    }
+  }
+
+  let catHtml = '';
+  if(!fund){
+    const g = S.cats.find(x=>x.type===T && x.main===F.main);
+    const subs = g ? g.subs : [];
+    catHtml = `<div class="f"><label>분류${isTr?' (선택)':''}</label><div class="chips">${mainsOf(T).map(m=>chip('main',m,m===F.main)).join('')}</div></div>`
+      + (subs.length ? `<div class="f"><label>소분류</label><div class="chips">${subs.map(s=>chip('sub',s,s===F.sub)).join('')}</div></div>` : '');
+  }
+  const ph = T==='키핑' ? '예: 12월 자동차 예비비' : isFund(T) ? `예: 12월 ${T} 납입` : '예: 마트 장보기';
+
+  $('sheet').innerHTML = `
+    <h3><span>${F.id?'내역 수정':'내역 추가'}</span><button onclick="closeModal()">✕</button></h3>
+    <div class="seg wrap">${['지출','수입','이체'].concat(FUND_TYPES).map(x=>chip('type', x, x===T)).join('')}</div>
+    <div class="f"><label>금액</label><input id="fAmt" class="money ${T==='수입'?'in':T==='지출'?'out':fund?st.c:''}" inputmode="numeric" value="${F.amount?won(F.amount):''}" oninput="fmtMoney(this)" placeholder="0"></div>
+    <div class="f"><label>누구 돈?</label><div class="chips">${S.members.map(m=>chip('owner',m,m===F.owner)).join('')}</div></div>
+    <div class="f"><label>날짜</label><input id="fDate" type="date" value="${F.date}"></div>
+    ${mid}${catHtml}
+    <div class="f"><label>내용</label><input id="fTitle" value="${esc(F.title)}" placeholder="${ph}"></div>
+    <div class="f"><label>메모</label><textarea id="fMemo" rows="2">${esc(F.memo)}</textarea></div>
+    <div class="btns">${F.id?'<button class="btn red" style="flex:0 0 90px" onclick="delTx()">삭제</button>':''}<button class="btn" onclick="saveTx()">저장</button></div>
+    ${F.id&&F.author?`<div style="text-align:center;font-size:12px;color:var(--sub);margin-top:10px">작성자: ${esc(F.author)}</div>`:''}`;
+}
+async function saveTx(){
+  readForm();
+  const T = F.type;
+  if(!F.amount) return toast('금액을 입력해 주세요');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)) return toast('날짜를 확인해 주세요');
+  if(!F.owner) return toast('누구 돈인지 선택해 주세요');
+  if((T==='지출' || T==='수입') && !F.main) return toast('분류를 선택해 주세요');
+  if(T==='이체' && (!F.pay || !F.payTo)) return toast('출금·입금 수단을 선택해 주세요');
+  if(isFund(T) && !F.keep) return toast(`${T} 항목을 선택해 주세요`);
+  if(!F.id && F.keep && (T==='지출' || F.main==='꺼내기')){
+    const b = balOf(F.keep).bal;
+    if(F.amount > b && !confirm(`잔액(${won(b)}원)보다 많아요. 그래도 저장할까요?`)) return;
+  }
+  const payload = {
+    id:F.id||'', date:F.date, type:T, main:F.main, sub:F.sub, amount:F.amount,
+    pay:F.pay||'', payTo:F.payTo||'', keep:(T==='지출'||isFund(T))?(F.keep||''):'', owner:F.owner,
+    title:(F.title||'').trim(), memo:(F.memo||'').trim(), author: F.id ? (F.author||S.me) : S.me
+  };
+  const btns = document.querySelectorAll('#sheet .btn'); btns.forEach(b=>b.disabled=true);
+  try{
+    await api('saveTx', payload);
+    if((T==='지출'||T==='수입') && payload.pay) store.set('hb_lastpay', payload.pay);
+    closeModal();
+    if(payload.date.slice(0,7)!==S.ym && !S.keepDetail){ S.ym=payload.date.slice(0,7); S.selDay=''; }
+    await loadMonth();
+    if(S.keepDetail) await loadKeepHist();
+    toast('저장했어요');
+  }catch(e){ toast(errMsg(e)); btns.forEach(b=>b.disabled=false); }
+}
+async function delTx(){
+  if(!confirm('이 내역을 삭제할까요?')) return;
+  try{
+    await api('deleteTx', F.id); closeModal(); await loadMonth();
+    if(S.keepDetail) await loadKeepHist();
+    toast('삭제했어요');
+  }catch(e){ toast(errMsg(e)); }
+}
+
+/* ================= 키핑·적금 만들기/수정 폼 ================= */
+function openKeepForm(name, kind){
+  const k = name ? S.keeps.find(x=>x.name===name) : null;
+  F = null;
+  K = k ? Object.assign({orig:k.name}, k)
+        : {name:'', owner: S.scope!=='전체' ? S.scope : (S.me||S.members[0]||''), target:0, memo:'', status:'사용', kind: kind||S.keepKind||'키핑', orig:''};
+  drawKeepForm(); showModal();
+}
+function newKeepFromForm(){
+  readForm();
+  const ret = Object.assign({}, F);
+  F = null;
+  K = {name:'', owner:ret.owner, target:0, memo:'', status:'사용', kind: isFund(ret.type) ? ret.type : '키핑', orig:'', ret};
+  drawKeepForm();
+}
+function readKeepForm(){ K.name=$('kName').value.trim(); K.target=num($('kTarget').value); K.memo=$('kMemo').value.trim(); }
+function setK(k, v){ readKeepForm(); K[k]=v; drawKeepForm(); }
+function backToForm(){ F = K.ret; K = null; drawForm(); }
+function drawKeepForm(){
+  const kind = K.kind, st = kc(kind), sv = kind!=='키핑';
+  const desc = sv
+    ? `${kind}처럼 따로 모으는 돈이에요. 넣어도 지출로 잡히지 않고, 쌓인 금액이 이월되며, 꺼내 쓰면 ${kind} 잔액에서 빠져요.`
+    : '남은 돈 안에서 목적별로 이름표를 붙여 두는 예비비예요. 적립해도 남은 돈은 그대로이고, 여기서 쓴 돈은 키핑 잔액과 남은 돈에서 함께 빠져요.';
+  $('sheet').innerHTML = `
+    <h3><span>${K.orig?`${kind} 수정`:`새 ${kind}`}</span><button onclick="${K.ret?'backToForm()':'closeModal()'}">✕</button></h3>
+    ${K.orig ? '' : `<div class="seg">${FUND_TYPES.map(x=>`<button class="${x===kind?'on':''}" onclick="setK('kind','${x}')">${x}</button>`).join('')}</div>`}
+    ${K.orig ? '' : `<div class="note" style="margin:0 0 14px">${desc}</div>`}
+    <div class="f"><label>이름</label><input id="kName" value="${esc(K.name)}" placeholder="${kind==='로나적금'?'예: 로나 청약통장':sv?'예: 청년도약계좌':'예: 자동차 예비비'}"></div>
+    <div class="f"><label>누구의 ${kind}?</label><div class="chips">${S.members.map(m=>`<button class="${m===K.owner?'on':''}" data-v="${esc(m)}" onclick="setK('owner',this.dataset.v)">${esc(m)}</button>`).join('')}</div></div>
+    <div class="f"><label>${sv?'목표 금액 (만기 금액, 선택)':'목표 금액 (선택)'}</label><input id="kTarget" class="money ${st.c}" inputmode="numeric" value="${K.target?won(K.target):''}" oninput="fmtMoney(this)" placeholder="0"></div>
+    <div class="f"><label>메모</label><input id="kMemo" value="${esc(K.memo)}" placeholder="${sv?'예: 매달 25일 자동이체, 만기일':'예: 정비·타이어·보험 갱신용'}"></div>
+    ${K.orig?`<div class="f"><label>상태</label><div class="seg" style="margin:0">${['사용','종료'].map(s=>`<button class="${s===K.status?'on':''}" onclick="setK('status','${s}')">${s==='사용'?'사용 중':'종료 (선택 목록에서 숨김)'}</button>`).join('')}</div></div>`:''}
+    <div class="btns">${K.orig?'<button class="btn red" style="flex:0 0 90px" onclick="delKeep()">삭제</button>':''}<button class="btn" onclick="saveKeep()">저장</button></div>`;
+}
+async function saveKeep(){
+  readKeepForm();
+  if(!K.name) return toast('이름을 입력해 주세요');
+  if(!K.owner) return toast(`누구의 ${K.kind}인지 선택해 주세요`);
+  const op = {action: K.orig?'update':'add', name:K.orig, keep:{name:K.name, owner:K.owner, target:K.target, memo:K.memo, status:K.status, kind:K.kind}};
+  try{
+    Object.assign(S, await api('keepOp', op));
+    if(K.ret){
+      const ret = K.ret; ret.keep = K.name; ret.owner = K.owner;
+      if(isFund(ret.type)) ret.type = K.kind;
+      F = ret; K = null; drawForm(); toast('만들었어요'); return;
+    }
+    if(K.orig && S.keepDetail===K.orig) S.keepDetail = K.name;
+    S.keepKind = K.kind;
+    closeModal();
+    await loadMonth();
+    if(S.keepDetail) await loadKeepHist();
+    toast('저장했어요');
+  }catch(e){ toast(errMsg(e)); }
+}
+async function delKeep(){
+  if(!confirm(`'${K.orig}'을(를) 삭제할까요?`)) return;
+  try{ Object.assign(S, await api('keepOp', {action:'delete', name:K.orig})); S.keepDetail=''; closeModal(); render(); toast('삭제했어요'); }
+  catch(e){ toast(errMsg(e)); }
+}
+
+/* ================= 시작 ================= */
+window.addEventListener('load', async () => {
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    S.tab = b.dataset.tab; S.editBudget=false; S.page=''; S.keepDetail='';
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x===b));
+    render(); window.scrollTo(0,0);
+  });
+  const d = new Date(); S.ym = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  S.pin = store.get('hb_pin');
+  S.me = store.get('hb_me') || store.get('hb_author');
+  S.scope = store.get('hb_scope') || S.me || '전체';
+  render();
+  if(S.pin){
+    $('login').classList.add('hidden');
+    try{ await afterLogin(); }catch(e){ if(!errMsg(e).includes('PIN_ERROR')) toast(errMsg(e)); }
+  }
+});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 앱으로 돌아오면 배우자가 입력한 내역·시트에서 바꾼 내용 새로 불러오기
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && S.pin && !F && !K && S.members.length) refreshAll().catch(()=>{});
+});
+</script>
+</body>
+</html>
