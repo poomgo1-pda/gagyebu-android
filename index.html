@@ -28,11 +28,11 @@ html{background:var(--g)}
 .scope{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .scope button{padding:5px 13px;border-radius:14px;background:rgba(255,255,255,.18);font-size:13px;color:#fff}
 .scope button.on{background:#fff;color:var(--g);font-weight:700}
-.sum{display:grid;grid-template-columns:repeat(6,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
-.sum span{display:block;font-size:10.5px;white-space:nowrap;opacity:.85;margin-bottom:2px}
-.sum b{display:block;font-size:13px;letter-spacing:-.3px;white-space:nowrap}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
+.sum span{display:block;font-size:12px;white-space:nowrap;opacity:.85;margin-bottom:2px}
+.sum b{display:block;font-size:16px;letter-spacing:-.3px;white-space:nowrap}
 .sum div{min-width:0}
-.sum.tworow{grid-template-columns:repeat(3,1fr);row-gap:9px}
+.sum.tworow b{font-size:13px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 auto;padding:8px 9px}
 .tblwrap{overflow-x:auto}
 .kline{text-align:center;font-size:12px;opacity:.9;margin-top:6px}
@@ -153,7 +153,6 @@ nav button.on{color:var(--g);font-weight:700}
   <div class="sum">
     <div><span>수입</span><b id="sumIn">0</b></div>
     <div><span>지출</span><b id="sumOut">0</b></div>
-    <span id="sumFunds" style="display:contents"></span>
     <div><span>남은 돈</span><b id="sumLeft">0</b></div>
   </div>
   <div class="kline hidden" id="kLine"></div>
@@ -372,7 +371,7 @@ function render(){
   const c = calc(scoped()), co = carryOf();
   const fmt = won;
   $('sumIn').textContent = fmt(c.inc + co); $('sumOut').textContent = fmt(c.exp);
-  $('sumFunds').innerHTML = FUND_TYPES.map(k => `<div><span>${k}</span><b>${fmt(keepTotals(null,k).bal)}</b></div>`).join(''); $('sumLeft').textContent = fmt(c.left + co);
+  $('sumLeft').textContent = fmt(c.left + co);
   const notes = [];
   if(co) notes.push(`수입에 전월 이월 ${signWon(co)}원 포함`);
   if(c.kexp) notes.push(`키핑에서 쓴 돈 ${won(c.kexp)}원 남은 돈에서 차감`);
