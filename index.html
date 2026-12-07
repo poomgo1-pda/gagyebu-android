@@ -30,7 +30,9 @@ html{background:var(--g)}
 .scope button.on{background:#fff;color:var(--g);font-weight:700}
 .sum{display:grid;grid-template-columns:repeat(6,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
 .sum span{display:block;font-size:10.5px;white-space:nowrap;opacity:.85;margin-bottom:2px}
-.sum b{font-size:12px;letter-spacing:-.4px;word-break:break-all}
+.sum b{display:block;font-size:13px;letter-spacing:-.3px;white-space:nowrap}
+.sum div{min-width:0}
+.sum.tworow{grid-template-columns:repeat(3,1fr);row-gap:9px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 auto;padding:8px 9px}
 .tblwrap{overflow-x:auto}
 .kline{text-align:center;font-size:12px;opacity:.9;margin-top:6px}
@@ -188,6 +190,10 @@ const FUND_TYPES = ['키핑','적금','로나적금'];   // 목적별로 모으�
 const KC = { '키핑':{c:'kp', v:'var(--kp)', btn:'kpbtn'}, '적금':{c:'sv', v:'var(--sv)', btn:'svbtn'}, '로나적금':{c:'rn', v:'var(--rn)', btn:'rnbtn'} };
 const kc = kind => KC[kind] || KC['키핑'];
 const inWordOf = kind => kind==='키핑' ? '적립' : '납입';
+// 남은 돈 안에 포함되는 통(예비비): 넣고 꺼내도 남은 돈은 그대로, 거기서 쓰면 남은 돈에서 차감
+// 그 밖의 통(적금·로나적금): 넣으면 남은 돈에서 빠지고, 거기서 쓴 돈은 남은 돈과 무관
+const IN_LEFT = ['키핑'];
+const inLeft = kind => IN_LEFT.indexOf(kind) >= 0;
 const isFund = t => FUND_TYPES.indexOf(t) >= 0;
 const KINDS = ['카드','계좌','현금','기타'];
 
@@ -206,6 +212,14 @@ const COLORS = ['#ff8a65','#4db6ac','#9575cd','#f06292','#64b5f6','#81c784','#ff
 function color(name){ let h=0; for(const c of String(name)) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add('hidden'),2000); }
 function errMsg(e){ return String((e&&e.message)||e).replace(/^Error:\s*/,''); }
+// 상단 요약: 금액이 칸보다 길면 6칸 한 줄 → 3칸 두 줄로
+function fitSum(){
+  const box = document.querySelector('.sum'); if(!box || !box.classList || typeof box.querySelectorAll!=='function') return;
+  box.classList.remove('tworow');
+  const over = Array.prototype.some.call(box.querySelectorAll('b') || [], b => b.scrollWidth > b.clientWidth + 1);
+  box.classList.toggle('tworow', over);
+}
+window.addEventListener('resize', () => fitSum());
 function short(n){ const a=Math.abs(n); return (n<0?'-':'') + (a>=100000 ? (Math.round(a/1000)/10)+'만' : won(a)); }
 
 /* ================= 서버 호출 ================= */
@@ -320,8 +334,12 @@ function calc(list){
     }
     else if(isFund(t.type)){ const x = r.f[t.type]; if(t.main==='꺼내기') x.out += t.amount; else x.in += t.amount; }
   });
-  FUND_TYPES.forEach(k => { const x = r.f[k]; x.net = x.in - x.out; r.fnet += x.net; });
-  r.left = r.inc - r.exp - r.fnet;
+  r.kexp = 0; r.sexp = 0;   // kexp: 예비비(키핑)에서 쓴 돈, sexp: 적금류에서 쓴 돈
+  FUND_TYPES.forEach(k => {
+    const x = r.f[k]; x.net = x.in - x.out; r.fnet += x.net;
+    if(inLeft(k)) r.kexp += x.exp; else r.sexp += x.exp;
+  });
+  r.left = r.inc - r.exp - r.kexp - FUND_TYPES.filter(k=>!inLeft(k)).reduce((a,k)=>a + r.f[k].net, 0);
   return r;
 }
 // 전월 이월 (지난달까지 남은 돈, 서버에서 자동 계산)
@@ -352,11 +370,16 @@ function render(){
   $('scopeBar').innerHTML = ['전체'].concat(S.members).map(v =>
     `<button class="${v===S.scope?'on':''}" data-v="${esc(v)}" onclick="setScope(this.dataset.v)">${esc(v)}${v===S.me?' (나)':''}</button>`).join('');
   const c = calc(scoped()), co = carryOf();
-  $('sumIn').textContent = won(c.inc + co); $('sumOut').textContent = won(c.exp);
-  $('sumFunds').innerHTML = FUND_TYPES.map(k => `<div><span>${k}</span><b>${won(keepTotals(null,k).bal)}</b></div>`).join(''); $('sumLeft').textContent = won(c.left + co);
+  const fmt = won;
+  $('sumIn').textContent = fmt(c.inc + co); $('sumOut').textContent = fmt(c.exp);
+  $('sumFunds').innerHTML = FUND_TYPES.map(k => `<div><span>${k}</span><b>${fmt(keepTotals(null,k).bal)}</b></div>`).join(''); $('sumLeft').textContent = fmt(c.left + co);
   const notes = [];
   if(co) notes.push(`수입에 전월 이월 ${signWon(co)}원 포함`);
-  if(c.fexp) notes.push(`키핑·적금에서 쓴 돈 ${won(c.fexp)}원 별도`);
+  if(c.kexp) notes.push(`키핑에서 쓴 돈 ${won(c.kexp)}원 남은 돈에서 차감`);
+  if(c.sexp) notes.push(`적금에서 쓴 돈 ${won(c.sexp)}원 별도`);
+  const kb = FUND_TYPES.filter(inLeft).reduce((a,k)=>a+keepTotals(null,k).bal,0);
+  if(kb) notes.push(`남은 돈 중 키핑 ${won(kb)}원`);
+  fitSum();
   $('kLine').textContent = notes.join(' · ');
   $('kLine').classList.toggle('hidden', !notes.length);
   const views = {list:viewList, cal:viewCal, stat:viewStat, budget:viewBudget, keep:viewKeep, set:viewSet};
@@ -852,7 +875,7 @@ function drawKeepForm(){
   const kind = K.kind, st = kc(kind), sv = kind!=='키핑';
   const desc = sv
     ? `${kind}처럼 따로 모으는 돈이에요. 넣어도 지출로 잡히지 않고, 쌓인 금액이 이월되며, 꺼내 쓰면 ${kind} 잔액에서 빠져요.`
-    : '목적별로 돈을 따로 떼어 두는 통이에요. 적립해도 지출로 잡히지 않고, 여기서 쓴 돈은 키핑 잔액에서 빠져요.';
+    : '남은 돈 안에서 목적별로 이름표를 붙여 두는 예비비예요. 적립해도 남은 돈은 그대로이고, 여기서 쓴 돈은 키핑 잔액과 남은 돈에서 함께 빠져요.';
   $('sheet').innerHTML = `
     <h3><span>${K.orig?`${kind} 수정`:`새 ${kind}`}</span><button onclick="${K.ret?'backToForm()':'closeModal()'}">✕</button></h3>
     ${K.orig ? '' : `<div class="seg">${FUND_TYPES.map(x=>`<button class="${x===kind?'on':''}" onclick="setK('kind','${x}')">${x}</button>`).join('')}</div>`}
