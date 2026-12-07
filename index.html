@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
 <style>
-:root{--g:#00b25a;--g2:#e6f7ee;--in:#2f6fed;--out:#e5484d;--tr:#868e96;--kp:#7950f2;--kp2:#f3f0ff;--sv:#0ca678;--sv2:#e6fcf5;--bg:#f4f5f7;--card:#fff;--line:#eceef1;--tx:#1f2328;--sub:#8b919a}
+:root{--g:#00b25a;--g2:#e6f7ee;--in:#2f6fed;--out:#e5484d;--tr:#868e96;--kp:#7950f2;--kp2:#f3f0ff;--sv:#0ca678;--sv2:#e6fcf5;--rn:#e64980;--rn2:#fff0f6;--bg:#f4f5f7;--card:#fff;--line:#eceef1;--tx:#1f2328;--sub:#8b919a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
@@ -28,9 +28,11 @@ html{background:var(--g)}
 .scope{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .scope button{padding:5px 13px;border-radius:14px;background:rgba(255,255,255,.18);font-size:13px;color:#fff}
 .scope button.on{background:#fff;color:var(--g);font-weight:700}
-.sum{display:grid;grid-template-columns:repeat(5,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
-.sum span{display:block;font-size:11px;opacity:.85;margin-bottom:2px}
-.sum b{font-size:13px;letter-spacing:-.3px}
+.sum{display:grid;grid-template-columns:repeat(6,1fr);margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 0;text-align:center}
+.sum span{display:block;font-size:10.5px;white-space:nowrap;opacity:.85;margin-bottom:2px}
+.sum b{font-size:12px;letter-spacing:-.4px;word-break:break-all}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 auto;padding:8px 9px}
+.tblwrap{overflow-x:auto}
 .kline{text-align:center;font-size:12px;opacity:.9;margin-top:6px}
 main{padding:12px}
 .card{background:var(--card);border-radius:14px;margin-bottom:12px;overflow:hidden}
@@ -44,11 +46,12 @@ main{padding:12px}
 .mid .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mid .s{font-size:12px;color:var(--sub);margin-top:2px}
 .amt{font-weight:700;white-space:nowrap}
-.in{color:var(--in)}.out{color:var(--out)}.tr{color:var(--tr)}.kp{color:var(--kp)}.sv{color:var(--sv)}
-header .in,header .out,header .kp,header .sv{color:#fff}
+.in{color:var(--in)}.out{color:var(--out)}.tr{color:var(--tr)}.kp{color:var(--kp)}.sv{color:var(--sv)}.rn{color:var(--rn)}
+header .in,header .out,header .kp,header .sv,header .rn{color:#fff}
 .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:#f1f3f5;color:#495057;margin-left:4px;vertical-align:1px}
 .badge.kpb{background:var(--kp2);color:var(--kp)}
 .badge.svb{background:var(--sv2);color:var(--sv)}
+.badge.rnb{background:var(--rn2);color:var(--rn)}
 .empty{text-align:center;color:var(--sub);padding:46px 0;line-height:1.6}
 .note{font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
 .lbl{font-size:12px;color:var(--sub);margin-bottom:8px}
@@ -100,6 +103,7 @@ nav button.on{color:var(--g);font-weight:700}
 .btn.red{background:#fff0f0;color:var(--out)}
 .btn.kpbtn{background:var(--kp2);color:var(--kp)}
 .btn.svbtn{background:var(--sv2);color:var(--sv)}
+.btn.rnbtn{background:var(--rn2);color:var(--rn)}
 .btn.sm{padding:11px;font-size:14px}
 .btns{display:flex;gap:8px;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -147,8 +151,7 @@ nav button.on{color:var(--g);font-weight:700}
   <div class="sum">
     <div><span>수입</span><b id="sumIn">0</b></div>
     <div><span>지출</span><b id="sumOut">0</b></div>
-    <div><span>키핑</span><b id="sumKeep">0</b></div>
-    <div><span>적금</span><b id="sumSave">0</b></div>
+    <span id="sumFunds" style="display:contents"></span>
     <div><span>남은 돈</span><b id="sumLeft">0</b></div>
   </div>
   <div class="kline hidden" id="kLine"></div>
@@ -181,7 +184,10 @@ const S = {
 let F = null;   // 내역 입력 폼
 let K = null;   // 키핑 폼
 const KEEP_ACTIONS = ['적립','꺼내기'];
-const FUND_TYPES = ['키핑','적금'];
+const FUND_TYPES = ['키핑','적금','로나적금'];   // 목적별로 모으는 통의 종류 (상단 요약에 이 순서대로 표시)
+const KC = { '키핑':{c:'kp', v:'var(--kp)', btn:'kpbtn'}, '적금':{c:'sv', v:'var(--sv)', btn:'svbtn'}, '로나적금':{c:'rn', v:'var(--rn)', btn:'rnbtn'} };
+const kc = kind => KC[kind] || KC['키핑'];
+const inWordOf = kind => kind==='키핑' ? '적립' : '납입';
 const isFund = t => FUND_TYPES.indexOf(t) >= 0;
 const KINDS = ['카드','계좌','현금','기타'];
 
@@ -303,16 +309,19 @@ function setScope(v){ S.scope=v; store.set('hb_scope',v); S.keepDetail=''; S.edi
 const inScope = t => S.scope==='전체' || t.owner===S.scope;
 const scoped = () => S.tx.filter(inScope);
 function calc(list){
-  const r = {inc:0, exp:0, kexp:0, sexp:0, kin:0, kout:0, sin:0, sout:0};
+  // f[종류] = {in: 적립·납입, out: 꺼냄, exp: 거기서 쓴 지출, net: in-out}
+  const r = {inc:0, exp:0, fexp:0, fnet:0, f:{}};
+  FUND_TYPES.forEach(k => r.f[k] = {in:0, out:0, exp:0, net:0});
   list.forEach(t => {
     if(t.type==='수입') r.inc += t.amount;
-    else if(t.type==='지출'){ if(!t.keep) r.exp += t.amount; else if(kindOf(t.keep)==='적금') r.sexp += t.amount; else r.kexp += t.amount; }
-    else if(t.type==='키핑'){ if(t.main==='꺼내기') r.kout += t.amount; else r.kin += t.amount; }
-    else if(t.type==='적금'){ if(t.main==='꺼내기') r.sout += t.amount; else r.sin += t.amount; }
+    else if(t.type==='지출'){
+      if(!t.keep) r.exp += t.amount;
+      else { r.fexp += t.amount; (r.f[kindOf(t.keep)] || r.f['키핑']).exp += t.amount; }
+    }
+    else if(isFund(t.type)){ const x = r.f[t.type]; if(t.main==='꺼내기') x.out += t.amount; else x.in += t.amount; }
   });
-  r.knet = r.kin - r.kout;
-  r.snet = r.sin - r.sout;
-  r.left = r.inc - r.exp - r.knet - r.snet;
+  FUND_TYPES.forEach(k => { const x = r.f[k]; x.net = x.in - x.out; r.fnet += x.net; });
+  r.left = r.inc - r.exp - r.fnet;
   return r;
 }
 // 전월 이월 (지난달까지 남은 돈, 서버에서 자동 계산)
@@ -344,11 +353,10 @@ function render(){
     `<button class="${v===S.scope?'on':''}" data-v="${esc(v)}" onclick="setScope(this.dataset.v)">${esc(v)}${v===S.me?' (나)':''}</button>`).join('');
   const c = calc(scoped()), co = carryOf();
   $('sumIn').textContent = won(c.inc + co); $('sumOut').textContent = won(c.exp);
-  $('sumKeep').textContent = won(keepTotals(null,'키핑').bal);
-  $('sumSave').textContent = won(keepTotals(null,'적금').bal); $('sumLeft').textContent = won(c.left + co);
+  $('sumFunds').innerHTML = FUND_TYPES.map(k => `<div><span>${k}</span><b>${won(keepTotals(null,k).bal)}</b></div>`).join(''); $('sumLeft').textContent = won(c.left + co);
   const notes = [];
   if(co) notes.push(`수입에 전월 이월 ${signWon(co)}원 포함`);
-  if(c.kexp || c.sexp) notes.push(`키핑·적금에서 쓴 돈 ${won(c.kexp + c.sexp)}원 별도`);
+  if(c.fexp) notes.push(`키핑·적금에서 쓴 돈 ${won(c.fexp)}원 별도`);
   $('kLine').textContent = notes.join(' · ');
   $('kLine').classList.toggle('hidden', !notes.length);
   const views = {list:viewList, cal:viewCal, stat:viewStat, budget:viewBudget, keep:viewKeep, set:viewSet};
@@ -359,8 +367,8 @@ function render(){
 function itemHtml(t){
   let cls, sign, bg, ico, title; const sub=[];
   if(isFund(t.type)){
-    const out = t.main==='꺼내기', sv = t.type==='적금';
-    cls=sv?'sv':'kp'; sign=out?'-':'+'; bg=sv?'var(--sv)':'var(--kp)'; ico=t.type;
+    const out = t.main==='꺼내기', st = kc(t.type);
+    cls=st.c; sign=out?'-':'+'; bg=st.v; ico=t.type==='로나적금' ? '로나' : t.type;
     title = t.title || `${t.keep} ${t.main}`;
     sub.push(esc(t.keep), esc(t.main)); if(t.pay) sub.push(esc(t.pay));
   }else if(t.type==='이체'){
@@ -374,7 +382,7 @@ function itemHtml(t){
     if(t.sub) sub.push(esc(t.sub)); if(t.pay) sub.push(esc(t.pay));
   }
   const fk = t.keep ? kindOf(t.keep) : '';
-  const badges = (t.type==='지출' && t.keep ? `<span class="badge ${fk==='적금'?'svb':'kpb'}">${fk} ${esc(t.keep)}</span>` : '')
+  const badges = (t.type==='지출' && t.keep ? `<span class="badge ${kc(fk).c}b">${fk} ${esc(t.keep)}</span>` : '')
     + (S.scope==='전체' && t.owner ? `<span class="badge">${esc(t.owner)}</span>` : '');
   return `<div class="item" data-id="${esc(t.id)}" onclick="openForm(this.dataset.id)">
     <div class="ico" style="background:${bg}">${esc(ico)}</div>
@@ -399,7 +407,7 @@ function groupsHtml(list, full){
 function viewList(){
   const f = S.filter, base = scoped();
   const list = f==='전체' ? base : base.filter(t=>t.type===f);
-  return `<div class="seg">${['전체','지출','수입','이체','키핑','적금'].map(x=>`<button class="${x===f?'on':''}" onclick="S.filter='${x}';render()">${x}</button>`).join('')}</div>`
+  return `<div class="seg wrap">${['전체','지출','수입','이체'].concat(FUND_TYPES).map(x=>`<button class="${x===f?'on':''}" onclick="S.filter='${x}';render()">${x}</button>`).join('')}</div>`
     + carryCard(f==='전체' || f==='수입', f==='전체' ? FUND_TYPES : (isFund(f) ? [f] : [])) + groupsHtml(list);
 }
 function carryCard(showIncome, kinds){
@@ -414,11 +422,11 @@ function carryCard(showIncome, kinds){
   }
   kinds.forEach(kind => {
     const funds = Object.keys(S.bal).filter(n => S.bal[n].prev && kindOf(n)===kind && (S.scope==='전체' || (S.keeps.find(k=>k.name===n)||{}).owner===S.scope));
-    const sv = kind==='적금';
+    const st = kc(kind);
     rows += funds.map(n=>{ const p=S.bal[n].prev, k=S.keeps.find(x=>x.name===n)||{}; return `<div class="item" onclick="toast('지난달 말 ${kind} 잔액이 그대로 넘어왔어요')">
-      <div class="ico" style="background:var(${sv?'--sv':'--kp'})">이월</div>
+      <div class="ico" style="background:${st.v}">이월</div>
       <div class="mid"><div class="t">${kind} 이월 · ${esc(n)}</div><div class="s">지난달 말 잔액${S.scope==='전체'&&k.owner?`<span class="badge">${esc(k.owner)}</span>`:''}</div></div>
-      <div class="amt ${sv?'sv':'kp'}">${signWon(p)}</div></div>`; }).join('');
+      <div class="amt ${st.c}">${signWon(p)}</div></div>`; }).join('');
   });
   return rows ? `<div class="card"><div class="dayhead"><b>전월 이월</b><span>${pm}월에서 넘어온 돈</span></div>${rows}</div>` : '';
 }
@@ -435,9 +443,9 @@ function viewCal(){
     const ds=`${S.ym}-${pad(d)}`, wd=(first+d-1)%7, c = by[ds] ? calc(by[ds]) : null;
     h += `<div class="d ${ds===S.selDay?'sel':''} ${ds===td?'today':''}" onclick="S.selDay='${ds}';render()">
       <div class="n ${wd===0?'sun':wd===6?'sat':''}">${d}</div>
-      ${c&&c.inc?`<small class="in">+${short(c.inc)}</small>`:''}${c&&c.exp?`<small class="out">-${short(c.exp)}</small>`:''}${c&&(c.knet||c.kexp)?`<small class="kp">●</small>`:''}${c&&(c.snet||c.sexp)?`<small class="sv">●</small>`:''}</div>`;
+      ${c&&c.inc?`<small class="in">+${short(c.inc)}</small>`:''}${c&&c.exp?`<small class="out">-${short(c.exp)}</small>`:''}${c && FUND_TYPES.some(k=>c.f[k].net||c.f[k].exp) ? `<small>${FUND_TYPES.filter(k=>c.f[k].net||c.f[k].exp).map(k=>`<span class="${kc(k).c}">●</span>`).join('')}</small>` : ''}</div>`;
   }
-  const below = S.selDay ? groupsHtml(scoped().filter(t=>t.date===S.selDay)) : '<div class="empty" style="padding:20px">날짜를 누르면 그날 내역이 보여요.<br><span class="kp">●</span> 키핑 · <span class="sv">●</span> 적금 내역이 있는 날</div>';
+  const below = S.selDay ? groupsHtml(scoped().filter(t=>t.date===S.selDay)) : '<div class="empty" style="padding:20px">날짜를 누르면 그날 내역이 보여요.<br>' + FUND_TYPES.map(k=>`<span class="${kc(k).c}">●</span> ${k}`).join(' · ') + ' 내역이 있는 날</div>';
   return `<div class="card"><div class="cal">${h}</div></div>` + below;
 }
 
@@ -445,12 +453,12 @@ function viewCal(){
 function viewStat(){
   let h = '';
   if(S.scope==='전체' && S.members.length){
-    const trow = (name, c, co, kb, sb, b) => `<tr class="${b?'b':''}"><td>${esc(name)}</td><td class="in">${won(c.inc+co)}</td><td class="out">${won(c.exp)}</td><td class="kp">${won(kb)}</td><td class="sv">${won(sb)}</td><td>${won(c.left+co)}</td></tr>`;
+    const trow = (name, c, co, who, b) => `<tr class="${b?'b':''}"><td>${esc(name)}</td><td class="in">${won(c.inc+co)}</td><td class="out">${won(c.exp)}</td>${FUND_TYPES.map(k=>`<td class="${kc(k).c}">${won(keepTotals(who,k).bal)}</td>`).join('')}<td>${won(c.left+co)}</td></tr>`;
     const tot = calc(S.tx), tco = carryOf('전체');
     h += `<div class="card"><div class="row"><b>구성원별 요약</b></div>
-      <table class="tbl" style="font-size:11px"><tr><th></th><th>수입</th><th>지출</th><th>키핑</th><th>적금</th><th>남은 돈</th></tr>
-      ${S.members.map(m=>trow(m, calc(S.tx.filter(t=>t.owner===m)), carryOf(m), keepTotals(m,'키핑').bal, keepTotals(m,'적금').bal)).join('')}${trow('합계', tot, tco, keepTotals('전체','키핑').bal, keepTotals('전체','적금').bal, true)}</table>
-      <div class="note" style="padding:0 14px 12px">${tco?`수입에는 전월 이월(${signWon(tco)}원)이 포함돼요. `:''}키핑·적금은 잔액이에요. ${(tot.kexp+tot.sexp)?`키핑·적금에서 쓴 돈 ${won(tot.kexp+tot.sexp)}원은 지출 칸에 넣지 않았어요.`:''}</div></div>`;
+      <div class="tblwrap"><table class="tbl" style="font-size:11px"><tr><th></th><th>수입</th><th>지출</th>${FUND_TYPES.map(k=>`<th>${k}</th>`).join('')}<th>남은 돈</th></tr>
+      ${S.members.map(m=>trow(m, calc(S.tx.filter(t=>t.owner===m)), carryOf(m), m)).join('')}${trow('합계', tot, tco, '전체', true)}</table></div>
+      <div class="note" style="padding:0 14px 12px">${tco?`수입에는 전월 이월(${signWon(tco)}원)이 포함돼요. `:''}키핑·적금은 잔액이에요. ${tot.fexp?`키핑·적금에서 쓴 돈 ${won(tot.fexp)}원은 지출 칸에 넣지 않았어요.`:''}</div></div>`;
   }
   const type = S.statType;
   h += `<div class="seg">${['지출','수입'].map(x=>`<button class="${x===type?'on':''}" onclick="S.statType='${x}';render()">${x}</button>`).join('')}</div>`;
@@ -532,7 +540,6 @@ async function saveBudgets(){
 }
 
 /* ---- 키핑·적금 ---- */
-const kc = kind => kind==='적금' ? {c:'sv', v:'var(--sv)', btn:'svbtn'} : {c:'kp', v:'var(--kp)', btn:'kpbtn'};
 function viewKeep(){
   if(S.keepDetail) return viewKeepDetail();
   const kind = S.keepKind, st = kc(kind);
@@ -540,7 +547,7 @@ function viewKeep(){
   S._kl = all;
   const tt = keepTotals(null, kind);
   const m = +S.ym.split('-')[1];
-  const flow = b => `<div class="s2">전월 이월 ${won(b.prev||0)} · ${m}월 ${kind==='적금'?'납입':'적립'} <span class="${st.c}">+${won(b.mIn)}</span> · 사용/꺼냄 <span class="out">-${won(b.mOut)}</span></div>`;
+  const flow = b => `<div class="s2">전월 이월 ${won(b.prev||0)} · ${m}월 ${inWordOf(kind)} <span class="${st.c}">+${won(b.mIn)}</span> · 사용/꺼냄 <span class="out">-${won(b.mOut)}</span></div>`;
   const card = (k,i) => {
     const b = balOf(k.name), p = k.target ? Math.min(100, Math.round(Math.max(0,b.bal)/k.target*100)) : 0;
     return `<div class="card" onclick="openKeep(${i})"><div class="row">
@@ -551,12 +558,12 @@ function viewKeep(){
   };
   const idx = all.map((k,i)=>[k,i]).filter(([k])=>k.kind===kind);
   const active = idx.filter(([k])=>k.status!=='종료'), closed = idx.filter(([k])=>k.status==='종료');
-  const other = keepTotals(null, kind==='적금'?'키핑':'적금').bal;
+  const allBal = FUND_TYPES.reduce((a,k)=>a+keepTotals(null,k).bal,0);
   let h = `<div class="seg">${FUND_TYPES.map(x=>`<button class="${x===kind?'on':''}" onclick="S.keepKind='${x}';render()">${x}</button>`).join('')}</div>`;
   h += `<div class="card pad"><div class="lbl" style="margin:0">${S.scope==='전체'?'전체':esc(S.scope)} ${kind} 잔액 (${m}월 말 기준)</div><div class="big ${st.c}">${won(tt.bal)}원</div>
-    ${flow(tt)}<div class="s2">키핑 + 적금 합계 ${won(tt.bal + other)}원</div></div>`;
+    ${flow(tt)}<div class="s2">${FUND_TYPES.join(' + ')} 합계 ${won(allBal)}원</div></div>`;
   h += active.length ? active.map(([k,i])=>card(k,i)).join('')
-    : `<div class="empty" style="padding:24px 0">${kind==='적금' ? '아직 적금이 없어요.<br>적금·저축 통장을 만들어 쌓인 금액을 확인해 보세요.' : '아직 키핑이 없어요.<br>목적별로 돈을 떼어 둘 통을 만들어 보세요.'}</div>`;
+    : `<div class="empty" style="padding:24px 0">${kind!=='키핑' ? `아직 ${kind}이 없어요.<br>통장을 만들어 쌓인 금액을 확인해 보세요.` : '아직 키핑이 없어요.<br>목적별로 돈을 떼어 둘 통을 만들어 보세요.'}</div>`;
   h += `<button class="btn ${st.btn}" onclick="openKeepForm('', '${kind}')">＋ 새 ${kind} 만들기</button>`;
   if(closed.length) h += `<div class="lbl" style="margin:18px 2px 8px">종료된 ${kind}</div>` + closed.map(([k,i])=>card(k,i)).join('');
   return h;
@@ -568,7 +575,7 @@ async function openKeep(i){
 function viewKeepDetail(){
   const k = S.keeps.find(x=>x.name===S.keepDetail);
   if(!k){ S.keepDetail=''; return viewKeep(); }
-  const st = kc(k.kind), b = balOf(k.name), inWord = k.kind==='적금' ? '납입' : '적립';
+  const st = kc(k.kind), b = balOf(k.name), inWord = inWordOf(k.kind);
   let tin=0, tout=0, tsp=0;
   S.keepHist.forEach(t => { if(isFund(t.type)){ if(t.main==='꺼내기') tout+=t.amount; else tin+=t.amount; } else if(t.type==='지출') tsp+=t.amount; });
   const p = k.target ? Math.min(100, Math.round(Math.max(0,b.bal)/k.target*100)) : 0;
@@ -748,7 +755,7 @@ function drawForm(){
   let mid = '';
   if(fund){
     const funds = fundsFor(F.owner, F.keep, T);
-    const inWord = T==='적금' ? '납입' : '적립';
+    const inWord = inWordOf(T);
     mid += `<div class="f"><label>동작</label><div class="seg" style="margin:0">${KEEP_ACTIONS.map(a=>chip('main', a, a===F.main, a==='적립' ? `${inWord} (넣기)` : '꺼내기 (되돌리기)')).join('')}</div></div>`;
     mid += funds.length
       ? `<div class="f"><label>${T} 항목 <button class="link" onclick="newKeepFromForm()">＋ 새 ${T}</button></label><select id="fKeep" onchange="setF('keep',this.value)"><option value="">선택</option>${funds.map(opt).join('')}</select>${balHint}</div>`
@@ -771,11 +778,11 @@ function drawForm(){
     catHtml = `<div class="f"><label>분류${isTr?' (선택)':''}</label><div class="chips">${mainsOf(T).map(m=>chip('main',m,m===F.main)).join('')}</div></div>`
       + (subs.length ? `<div class="f"><label>소분류</label><div class="chips">${subs.map(s=>chip('sub',s,s===F.sub)).join('')}</div></div>` : '');
   }
-  const ph = T==='적금' ? '예: 12월 적금 납입' : T==='키핑' ? '예: 12월 자동차 예비비' : '예: 마트 장보기';
+  const ph = T==='키핑' ? '예: 12월 자동차 예비비' : isFund(T) ? `예: 12월 ${T} 납입` : '예: 마트 장보기';
 
   $('sheet').innerHTML = `
     <h3><span>${F.id?'내역 수정':'내역 추가'}</span><button onclick="closeModal()">✕</button></h3>
-    <div class="seg">${['지출','수입','이체','키핑','적금'].map(x=>chip('type', x, x===T)).join('')}</div>
+    <div class="seg wrap">${['지출','수입','이체'].concat(FUND_TYPES).map(x=>chip('type', x, x===T)).join('')}</div>
     <div class="f"><label>금액</label><input id="fAmt" class="money ${T==='수입'?'in':T==='지출'?'out':fund?st.c:''}" inputmode="numeric" value="${F.amount?won(F.amount):''}" oninput="fmtMoney(this)" placeholder="0"></div>
     <div class="f"><label>누구 돈?</label><div class="chips">${S.members.map(m=>chip('owner',m,m===F.owner)).join('')}</div></div>
     <div class="f"><label>날짜</label><input id="fDate" type="date" value="${F.date}"></div>
@@ -842,18 +849,18 @@ function readKeepForm(){ K.name=$('kName').value.trim(); K.target=num($('kTarget
 function setK(k, v){ readKeepForm(); K[k]=v; drawKeepForm(); }
 function backToForm(){ F = K.ret; K = null; drawForm(); }
 function drawKeepForm(){
-  const kind = K.kind, st = kc(kind), sv = kind==='적금';
+  const kind = K.kind, st = kc(kind), sv = kind!=='키핑';
   const desc = sv
-    ? '적금·저축처럼 따로 모으는 돈이에요. 넣어도 지출로 잡히지 않고, 쌓인 금액이 이월되며, 꺼내 쓰면 적금 잔액에서 빠져요.'
+    ? `${kind}처럼 따로 모으는 돈이에요. 넣어도 지출로 잡히지 않고, 쌓인 금액이 이월되며, 꺼내 쓰면 ${kind} 잔액에서 빠져요.`
     : '목적별로 돈을 따로 떼어 두는 통이에요. 적립해도 지출로 잡히지 않고, 여기서 쓴 돈은 키핑 잔액에서 빠져요.';
   $('sheet').innerHTML = `
     <h3><span>${K.orig?`${kind} 수정`:`새 ${kind}`}</span><button onclick="${K.ret?'backToForm()':'closeModal()'}">✕</button></h3>
     ${K.orig ? '' : `<div class="seg">${FUND_TYPES.map(x=>`<button class="${x===kind?'on':''}" onclick="setK('kind','${x}')">${x}</button>`).join('')}</div>`}
     ${K.orig ? '' : `<div class="note" style="margin:0 0 14px">${desc}</div>`}
-    <div class="f"><label>이름</label><input id="kName" value="${esc(K.name)}" placeholder="${sv?'예: 청년도약계좌':'예: 자동차 예비비'}"></div>
+    <div class="f"><label>이름</label><input id="kName" value="${esc(K.name)}" placeholder="${kind==='로나적금'?'예: 로나 청약통장':sv?'예: 청년도약계좌':'예: 자동차 예비비'}"></div>
     <div class="f"><label>누구의 ${kind}?</label><div class="chips">${S.members.map(m=>`<button class="${m===K.owner?'on':''}" data-v="${esc(m)}" onclick="setK('owner',this.dataset.v)">${esc(m)}</button>`).join('')}</div></div>
     <div class="f"><label>${sv?'목표 금액 (만기 금액, 선택)':'목표 금액 (선택)'}</label><input id="kTarget" class="money ${st.c}" inputmode="numeric" value="${K.target?won(K.target):''}" oninput="fmtMoney(this)" placeholder="0"></div>
-    <div class="f"><label>메모</label><input id="kMemo" value="${esc(K.memo)}" placeholder="${sv?'예: 매달 25일 50만 원 자동이체, 2028년 만기':'예: 정비·타이어·보험 갱신용'}"></div>
+    <div class="f"><label>메모</label><input id="kMemo" value="${esc(K.memo)}" placeholder="${sv?'예: 매달 25일 자동이체, 만기일':'예: 정비·타이어·보험 갱신용'}"></div>
     ${K.orig?`<div class="f"><label>상태</label><div class="seg" style="margin:0">${['사용','종료'].map(s=>`<button class="${s===K.status?'on':''}" onclick="setK('status','${s}')">${s==='사용'?'사용 중':'종료 (선택 목록에서 숨김)'}</button>`).join('')}</div></div>`:''}
     <div class="btns">${K.orig?'<button class="btn red" style="flex:0 0 90px" onclick="delKeep()">삭제</button>':''}<button class="btn" onclick="saveKeep()">저장</button></div>`;
 }

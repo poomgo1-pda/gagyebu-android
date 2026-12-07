@@ -1,6 +1,6 @@
 // 화면 파일만 저장해 두는 서비스워커 (항상 최신 우선, 오프라인일 때만 저장본 사용)
 // 가계부 데이터는 저장하지 않아요.
-const CACHE = 'gagyebu-v1';
+const CACHE = 'gagyebu-v2';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
